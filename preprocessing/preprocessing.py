@@ -28,7 +28,7 @@ def clean_user_str(s):
 
 def parse_user_dict(s):
     try:
-        return eval(clean_user_str(s))
+        return ast.literal_eval(clean_user_str(s))
     except Exception as e:
         print(f"Failed to parse: {e}\nID: {s}\n")
         return None
@@ -44,25 +44,37 @@ def create_nodes(df):
     users = {}
 
     for _, row in df.iterrows():
-        user_dict = eval(row['user']) if isinstance(row['user'], str) else row['user']
+        user_dict = row['user']
         uid = user_dict.get('id_str')
         
-        if uid and uid not in users:
-            users[uid] = {
-                "id": uid,
-                "screen_name": user_dict.get("username", ""),
-                "followers_count": user_dict.get("followersCount", 0),
-                "friends_count": user_dict.get("friendsCount", 0),
-                "statuses_count": user_dict.get("statusesCount", 0),
-                "favourites_count": user_dict.get("favouritesCount", 0),
-                "listed_count": user_dict.get("listedCount", 0),
-                "media_count": user_dict.get("mediaCount", 0),
-                "url": user_dict.get("url", ""),
-                "location": user_dict.get("location", ""),
-                "verified": user_dict.get("verified", False),
-                "description": user_dict.get("rawDescription", ""),
-                "created_at": user_dict.get("created", None)
+        if uid:
+            tweet = {
+                "id": row.get('id_str', ""),
+                "content": row.get('raw_content', ""),
+                "replyCount": row.get('replyCount', 0),
+                "retweetCount": row.get('retweetCount', 0),
+                "likeCount": row.get('likeCount', 0),
+                "quoteCount": row.get('quoteCount', 0)
             }
+            if uid not in users:
+                users[uid] = {
+                    "id": uid,
+                    "screen_name": user_dict.get("username", ""),
+                    "followers_count": user_dict.get("followersCount", 0),
+                    "friends_count": user_dict.get("friendsCount", 0),
+                    "statuses_count": user_dict.get("statusesCount", 0),
+                    "favourites_count": user_dict.get("favouritesCount", 0),
+                    "listed_count": user_dict.get("listedCount", 0),
+                    "media_count": user_dict.get("mediaCount", 0),
+                    "url": user_dict.get("url", ""),
+                    "location": user_dict.get("location", ""),
+                    "verified": user_dict.get("verified", False),
+                    "description": user_dict.get("rawDescription", ""),
+                    "created_at": user_dict.get("created", None),
+                    "posts": [tweet]
+                }
+            else:
+                users[uid]["posts"].append(tweet)
 
     return users
 
@@ -101,18 +113,24 @@ if __name__ == "__main__":
     for subdir, dirs, files in os.walk(rootdir):
         for file in files:
             if file.endswith("csv"):
-                path = subdir + "/" + file
+                path = os.path.join(subdir, file)
+                print(path)
                 
                 df = pd.read_csv(filepath_or_buffer=path, low_memory=False)
+                if 'in_reply_to_user_id_str' not in df.columns:
+                    print(f"Skipping {file}: missing required columns.")
+                    continue
                 
                 users= create_nodes(df)
-                edges = create_edges(df)
-                
                 all_nodes.update(users)
-                all_edges.append(edges)
                 
+                edges = create_edges(df)
+                all_edges.extend(edges)
+
                 count += 1
                 if (count % 10 == 0):
+                    pd.concat(all_edges, ignore_index=True).drop_duplicates(subset=['source', 'target', 'relation']).to_csv("edge.csv", mode='a', index=False, header=(count == 10))
+                    all_edges = []
                     print("Completed " + str(count) + "/881")
 
 
@@ -120,10 +138,5 @@ if __name__ == "__main__":
     # Save to node.json
     with open("node.json", "w") as f:
         json.dump(list(all_nodes.values()), f, indent=2)
-    print("Completed")
-
-    print("Saving edges to csv file")  
-    # Save to edge.csv
-    pd.concat(all_edges, ignore_index=True).drop_duplicates(subset=['source', 'target', 'relation']).to_csv("edge.csv", index=False)
     print("Completed")
 
