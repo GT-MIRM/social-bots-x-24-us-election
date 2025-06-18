@@ -1,7 +1,6 @@
 import os
 import pandas as pd
 import json
-import ast
 import re
 import datetime
 
@@ -160,11 +159,11 @@ if __name__ == "__main__":
                 create_nodes(df)
                 
                 edges = create_edges(df)
-                all_edges.extend(edges)
+                all_edges.append(edges)
 
                 count += 1
                 if (count % 10 == 0):
-                    pd.concat(all_edges, ignore_index=True).drop_duplicates(subset=['source', 'target', 'relation']).to_csv("edge.csv", mode='a', index=False, header=(count == 10))
+                    pd.concat(all_edges, ignore_index=True).drop_duplicates(subset=['source_id', 'relation', 'target_id']).to_csv("edge.csv", mode='a', index=False, header=(count == 10))
                     all_edges = []
                     print("Completed " + str(count) + "/881")
 
