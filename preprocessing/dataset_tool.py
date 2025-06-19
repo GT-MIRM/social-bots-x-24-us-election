@@ -92,15 +92,14 @@ def fast_merge(dataset="processed data", server_id="209"):
         
     
 
-
 def merge_and_split(dataset="botometer-feedback-2019", server_id="209"):
     assert dataset in dataset_names, f"Invalid dataset {dataset}"
     dataset_dir = get_data_dir(server_id) / dataset
     node_info = pd.read_json(dataset_dir / "node.json")
-    label = pd.read_csv(dataset_dir / "label.csv")
-    split = pd.read_csv(dataset_dir / "split.csv")
-    node_info = pd.merge(node_info, label)
-    node_info = pd.merge(node_info, split)
+    # label = pd.read_csv(dataset_dir / "label.csv")
+    # split = pd.read_csv(dataset_dir / "split.csv")
+    # node_info = pd.merge(node_info, label)
+    # node_info = pd.merge(node_info, split)
     
     
     train = node_info[node_info["split"] == "train"]

@@ -13,30 +13,31 @@ print('loading raw data')
 node=pd.read_json("sample-node.json")
 edge=pd.read_csv("sample-edge.csv")
 print('processing raw data')
-user,tweet=fast_merge(dataset='Twibot-20')
+user,tweet=fast_merge(dataset='processed_data')
 path='processed_data/'
 
 if not os.path.exists("processed_data"):
     os.mkdir("processed_data")
 
 #labels
-print('extracting labels and splits')
+# print('extracting labels and splits')
 
-train_uid_with_label = user[user.split == "train"][["id", "split", "label"]]
-valid_uid_with_label = user[user.split == "val"][["id", "split", "label"]]
-test_uid_with_label = user[user.split == "test"][["id", "split", "label"]]
-user_index_to_uid = list(user.id)
-tweet_index_to_tid = list(tweet.id)
-unique_uid=set(user.id)
-uid_to_user_index = {x : i for i, x in enumerate(user_index_to_uid)}
-tid_to_tweet_index = {x : i for i, x in enumerate(tweet_index_to_tid)}
-train_mask = df_to_mask(train_uid_with_label, uid_to_user_index, "train")
-valid_mask = df_to_mask(valid_uid_with_label, uid_to_user_index, "val")
-test_mask = df_to_mask(test_uid_with_label, uid_to_user_index, "test")
-torch.save(train_mask,path+"train_idx.pt")
-torch.save(valid_mask,path+"val_idx.pt")
-torch.save(test_mask,path+"test_idx.pt")
+# train_uid_with_label = user[user.split == "train"][["id", "split", "label"]]
+# valid_uid_with_label = user[user.split == "val"][["id", "split", "label"]]
+# test_uid_with_label = user[user.split == "test"][["id", "split", "label"]]
+# user_index_to_uid = list(user.id)
+# tweet_index_to_tid = list(tweet.id)
+# unique_uid=set(user.id)
+# uid_to_user_index = {x : i for i, x in enumerate(user_index_to_uid)}
+# tid_to_tweet_index = {x : i for i, x in enumerate(tweet_index_to_tid)}
+# train_mask = df_to_mask(train_uid_with_label, uid_to_user_index, "train")
+# valid_mask = df_to_mask(valid_uid_with_label, uid_to_user_index, "val")
+# test_mask = df_to_mask(test_uid_with_label, uid_to_user_index, "test")
+# torch.save(train_mask,path+"train_idx.pt")
+# torch.save(valid_mask,path+"val_idx.pt")
+# torch.save(test_mask,path+"test_idx.pt")
 
+# TODO: this takes from the uid_to_user_index here from the labeling and splitting, adjust accordingly
 #graph
 print('extracting graph info')
 edge_index=[]
@@ -146,13 +147,13 @@ for each in user['profile_image_url']:
 
 default_profile_image_tensor=torch.tensor(default_profile_image,dtype=torch.float)
 
-protected=user['protected']
-protected_list=[]
-for each in protected:
-    if each == 'True ':
-        protected_list.append(1)
-    else:
-        protected_list.append(0)
+# protected=user['protected']
+# protected_list=[]
+# for each in protected:
+#     if each == 'True ':
+#         protected_list.append(1)
+#     else:
+#         protected_list.append(0)
 
 verified=user['verified']
 verified_list=[]
@@ -167,7 +168,8 @@ cat_properties_tensor=default_profile_image_tensor.reshape([5301,1])
 torch.save(cat_properties_tensor,path+'cat_properties_tensor.pt')
 
 #get each_user_tweets
-user, tweet = fast_merge("processed data", '209')
+# TODO: we already have each user tweets from each user so we do not need to do this. Adjust this section accordingly
+#user, tweet = fast_merge("processed data", '209')
 
 user_index_to_uid = list(user.id)
 tweet_index_to_tid = list(tweet.id)
