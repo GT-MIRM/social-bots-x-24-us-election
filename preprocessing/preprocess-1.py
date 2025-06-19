@@ -10,8 +10,8 @@ from dataset_tool import fast_merge,df_to_mask
 import os
 
 print('loading raw data')
-node=pd.read_json("node.json")
-edge=pd.read_csv("edge.csv")
+node=pd.read_json("sample-node.json")
+edge=pd.read_csv("sample-edge.csv")
 print('processing raw data')
 user,tweet=fast_merge(dataset='Twibot-20')
 path='processed_data/'
@@ -167,7 +167,7 @@ cat_properties_tensor=default_profile_image_tensor.reshape([5301,1])
 torch.save(cat_properties_tensor,path+'cat_properties_tensor.pt')
 
 #get each_user_tweets
-user, tweet = fast_merge("Twibot-20", '209')
+user, tweet = fast_merge("processed data", '209')
 
 user_index_to_uid = list(user.id)
 tweet_index_to_tid = list(tweet.id)
@@ -175,7 +175,7 @@ tweet_index_to_tid = list(tweet.id)
 uid_to_user_index = {x : i for i, x in enumerate(user_index_to_uid)}
 tid_to_tweet_index = {x : i for i, x in enumerate(tweet_index_to_tid)}
 
-edge=pd.read_csv("../datasets/Twibot-20/edge.csv")
+edge=pd.read_csv("/processed data/edge.csv")
 
 edge=edge[edge.relation=='post']
 
