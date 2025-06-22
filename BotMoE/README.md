@@ -11,11 +11,11 @@ This is the official repo for [BotMoE: Twitter Bot Detection with Community-Awar
 If you have an Apple Silicon chip, the above command will fail. You can set up a conda environment under Rosetta using the following commands:
 
 ```
-arch -x86_64 zsh
-CONDA_SUBDIR=osx-64 conda create -n botmoe python=3.9
-conda activate botmoe
-pip install torch==1.10.0 torchvision==0.11.0 torchaudio==0.10.0 -f https://download.pytorch.org/whl/torch_stable.html
-pip install -r requirements.txt
+    arch -x86_64 zsh
+    CONDA_SUBDIR=osx-64 conda create -n botmoe python=3.9
+    conda activate botmoe
+    pip install torch==1.10.0 torchvision==0.11.0 torchaudio==0.10.0 -f https://download.pytorch.org/whl/torch_stable.html
+    pip install -r requirements.txt
 ```
 
 ## Step 1 Train

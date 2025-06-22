@@ -1,6 +1,5 @@
 .vscode
 __pycache__/
-twibot-20/
 twibot-22/
 cresci-15/
 twibot-20-sample/
@@ -22,5 +21,10 @@ experiments_*.py
 experiments_*_*.py
 backup/
 
+# ignore all log files
+*.log
+
+# ignore all .pt files in processed_data
+data/TwiBot-20/processed_data/*.pt
 
 .DS_Store

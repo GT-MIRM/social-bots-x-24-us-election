@@ -33,10 +33,12 @@ def set_seed(seed:int):
     return seed
 
 
-def set_logger(file,exp_name,root='MoE/mixture-of-experts/twibot-20/'):
+def set_logger(file, exp_name, root='artifacts/logs/'):
     logger = logging.getLogger(__name__)
     logger.setLevel(level = logging.INFO)
-    handler = logging.FileHandler(root+file)
+    full_path = os.path.join(root, file)
+    os.makedirs(os.path.dirname(full_path), exist_ok=True)
+    handler = logging.FileHandler(full_path)
     handler.setLevel(logging.INFO)
     formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
     handler.setFormatter(formatter)

@@ -229,29 +229,42 @@ class Trainer:
 
         
 if __name__ == '__main__':
-
-    ###Define Hyperparameters
-    exp_name="load&fix"
+    exp_name="load&fix"  # Name of your experiment for logging purposes
     idx=0
     fix_seed_training=False
+
+    # Models to be trained
     model=[AllInOne1_rgcn_rgt_gcn]
+
+    # Log file names
     file =['AllInOne1_rgcn_rgt_gcn.log']
-    logger=set_logger(file[idx],exp_name)
-    save_root='/Users/yhany/Desktop/BotMoE/MoE/mixture-of-experts/twibot-20/model/'
-    save_pth=save_root+file[idx].rstrip('.log')+'/'
-    if(not os.path.exists(save_pth)):
-        os.mkdir(save_pth)
+
+    # Write logs into artifacts/logs/
+    logger = set_logger(file[idx], exp_name, root='artifacts/logs/')
+
+    # Path to save the models
+    save_root = 'artifacts/models/'
+    save_pth = os.path.join(save_root, file[idx].rstrip('.log')) + '/'
+    os.makedirs(save_pth, exist_ok=True)
+
     logger.info(exp_name)
-    root='MoE/mixture-of-experts/BotRGCN/twibot_20/processed_data/'
+
+    # Path to the preprocessed data
+    root='data/TwiBot-20/processed_data/'
+
+    # Hyperparameters of the model
     align_size_set=[128]
     hidden_size_set=[4]
     hidden_size=4
     device="cpu"
-    dataset=Twi20manipulated(p="p", exp="exp", root=root,device=device)
-    test_run=range(1)
     num_text=2
     gnn_k=1
     num_gnn=3
+
+    # Number of runs for testing
+    test_run=range(1)
+
+    dataset=Twi20manipulated(p="p", exp="exp", root=root,device=device)
 
 
     ###Train
