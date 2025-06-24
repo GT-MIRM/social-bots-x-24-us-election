@@ -77,7 +77,7 @@ class DeeProBot_MoE_gate(nn.Module):
         #des_out=F.relu(des_out.sum(dim=1))
         #x=torch.cat((num_prop,cat_prop),dim=1)
         x=num_prop
-        gate=gate[:11826]
+        # gate=gate[:11826]
         x=F.dropout(x,p=self.dropout,training=self.training)
         x,loss=self.moe(x,gate)
         x=self.output(x)

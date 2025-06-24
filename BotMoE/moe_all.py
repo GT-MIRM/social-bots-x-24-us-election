@@ -216,9 +216,20 @@ class MoE(nn.Module):
         threshold_positions_if_out = threshold_positions_if_in - 1
         threshold_if_out = torch.unsqueeze(torch.gather(top_values_flat, 0, threshold_positions_if_out), 1)
         # is each value currently in the top k.
+
+        # Make sure stddev never goes below a small epsilon
+        safe_std = noise_stddev.clamp(min=1e-6)
+
+        z_in  = (clean_values - threshold_if_in)  / safe_std
+        z_out = (clean_values - threshold_if_out) / safe_std
+
+        # Replace any NaN/Inf in z before feeding into the Normal CDF
+        z_in  = torch.nan_to_num(z_in,  nan=0.0, posinf= 1e6, neginf=-1e6)
+        z_out = torch.nan_to_num(z_out, nan=0.0, posinf= 1e6, neginf=-1e6)
+
         normal = Normal(self.mean, self.std)
-        prob_if_in = normal.cdf((clean_values - threshold_if_in)/noise_stddev)
-        prob_if_out = normal.cdf((clean_values - threshold_if_out)/noise_stddev)
+        prob_if_in  = normal.cdf(z_in)
+        prob_if_out = normal.cdf(z_out)
         prob = torch.where(is_in, prob_if_in, prob_if_out)
         return prob
 
@@ -387,9 +398,20 @@ class MoE_share_gate(nn.Module):
         threshold_positions_if_out = threshold_positions_if_in - 1
         threshold_if_out = torch.unsqueeze(torch.gather(top_values_flat, 0, threshold_positions_if_out), 1)
         # is each value currently in the top k.
+
+        # Make sure stddev never goes below a small epsilon
+        safe_std = noise_stddev.clamp(min=1e-6)
+
+        z_in  = (clean_values - threshold_if_in)  / safe_std
+        z_out = (clean_values - threshold_if_out) / safe_std
+
+        # Replace any NaN/Inf in z before feeding into the Normal CDF
+        z_in  = torch.nan_to_num(z_in,  nan=0.0, posinf= 1e6, neginf=-1e6)
+        z_out = torch.nan_to_num(z_out, nan=0.0, posinf= 1e6, neginf=-1e6)
+
         normal = Normal(self.mean, self.std)
-        prob_if_in = normal.cdf((clean_values - threshold_if_in)/noise_stddev)
-        prob_if_out = normal.cdf((clean_values - threshold_if_out)/noise_stddev)
+        prob_if_in  = normal.cdf(z_in)
+        prob_if_out = normal.cdf(z_out)
         prob = torch.where(is_in, prob_if_in, prob_if_out)
         return prob
 
@@ -538,9 +560,20 @@ class MoE_receive_gate(nn.Module):
         threshold_positions_if_out = threshold_positions_if_in - 1
         threshold_if_out = torch.unsqueeze(torch.gather(top_values_flat, 0, threshold_positions_if_out), 1)
         # is each value currently in the top k.
+
+        # Make sure stddev never goes below a small epsilon
+        safe_std = noise_stddev.clamp(min=1e-6)
+
+        z_in  = (clean_values - threshold_if_in)  / safe_std
+        z_out = (clean_values - threshold_if_out) / safe_std
+
+        # Replace any NaN/Inf in z before feeding into the Normal CDF
+        z_in  = torch.nan_to_num(z_in,  nan=0.0, posinf= 1e6, neginf=-1e6)
+        z_out = torch.nan_to_num(z_out, nan=0.0, posinf= 1e6, neginf=-1e6)
+
         normal = Normal(self.mean, self.std)
-        prob_if_in = normal.cdf((clean_values - threshold_if_in)/noise_stddev)
-        prob_if_out = normal.cdf((clean_values - threshold_if_out)/noise_stddev)
+        prob_if_in  = normal.cdf(z_in)
+        prob_if_out = normal.cdf(z_out)
         prob = torch.where(is_in, prob_if_in, prob_if_out)
         return prob
 
