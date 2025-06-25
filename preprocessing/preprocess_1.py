@@ -6,210 +6,252 @@ import numpy as np
 import pandas as pd
 from tqdm import tqdm
 from datetime import datetime as dt
-from dataset_tool import fast_merge,df_to_mask
 import os
 
-print('loading raw data')
-node=pd.read_json("sample-node.json")
-edge=pd.read_csv("sample-edge.csv")
-print('processing raw data')
-user,tweet=fast_merge(dataset='processed_data')
-path='processed_data/'
+path = 'results/'
+edge_path = 'sample-edge.csv'
+node_path = 'sample-node.json'
 
-if not os.path.exists("processed_data"):
-    os.mkdir("processed_data")
+def create_user_and_tweet(node):
+    print('processing raw data')
+    
+    user_rows = []
+    tweet_rows = []
 
-#labels
-# print('extracting labels and splits')
+    for _, user in node.iterrows():
+        user_id = user.get("id")
+        user_row = {
+            "id": user_id,
+            "name": user.get("name", ""),
+            "username": user.get("username", ""),
+            "public_metrics": user.get("public_metrics", {}),
+            "url": user.get("url", ""),
+            "profile_image_url": user.get("profile_image_url", ""),
+            "location": user.get("location", ""),
+            "verified": user.get("verified", False),
+            "description": user.get("description", ""),
+            "created_at": user.get("created_at", "")
+        }
+        user_rows.append(user_row)
 
-# train_uid_with_label = user[user.split == "train"][["id", "split", "label"]]
-# valid_uid_with_label = user[user.split == "val"][["id", "split", "label"]]
-# test_uid_with_label = user[user.split == "test"][["id", "split", "label"]]
-# user_index_to_uid = list(user.id)
-# tweet_index_to_tid = list(tweet.id)
-# unique_uid=set(user.id)
-# uid_to_user_index = {x : i for i, x in enumerate(user_index_to_uid)}
-# tid_to_tweet_index = {x : i for i, x in enumerate(tweet_index_to_tid)}
-# train_mask = df_to_mask(train_uid_with_label, uid_to_user_index, "train")
-# valid_mask = df_to_mask(valid_uid_with_label, uid_to_user_index, "val")
-# test_mask = df_to_mask(test_uid_with_label, uid_to_user_index, "test")
-# torch.save(train_mask,path+"train_idx.pt")
-# torch.save(valid_mask,path+"val_idx.pt")
-# torch.save(test_mask,path+"test_idx.pt")
+        posts = user.get("posts", [])
+        for post in posts:
+            tweet_rows.append({
+                "id": post.get("id"),
+                "user_id": user_id,
+                "content": post.get("content", ""),
+                "replyCount": post.get("replyCount", 0),
+                "retweetCount": post.get("retweetCount", 0),
+                "likeCount": post.get("likeCount", 0),
+                "quoteCount": post.get("quoteCount", 0)
+            })
 
-# TODO: this takes from the uid_to_user_index here from the labeling and splitting, adjust accordingly
-#graph
-print('extracting graph info')
-edge_index=[]
-edge_type=[]
-for i in tqdm(range(len(edge))):
-    if edge['relation'][i]=='post':
-        continue
-    else:
+    user = pd.DataFrame(user_rows)
+    tweet = pd.DataFrame(tweet_rows)
+
+    return user, tweet
+
+def create_graph_info():
+    print('extracting graph info')
+    edge_index=[]
+    edge_type=[]
+    for i in tqdm(range(len(edge))):
+        if edge['relation'][i]=='post':
+            continue
+        else:
+            try:
+                source_id=uid_to_user_index[edge['source_id'][i]]
+                target_id=uid_to_user_index[edge['target_id'][i]]
+            except KeyError:
+                continue
+            else:
+                edge_index.append([uid_to_user_index[edge['source_id'][i]],uid_to_user_index[edge['target_id'][i]]])
+                edge_type.append(1)
+    torch.save(torch.tensor(edge_index,dtype=torch.long).t(),path+'edge_index.pt')
+    torch.save(torch.tensor(edge_type,dtype=torch.long),path+'edge_type.pt')
+
+def create_num_properties():
+    print('extracting num_properties')
+
+    followers_count=[]
+    for each in user['public_metrics']:
+        if each is not None and each['followers_count'] is not None:
+            followers_count.append(int(each['followers_count']))
+        else:
+            followers_count.append(0)
+
+    friends_count=[]
+    for each in user['public_metrics']:
+        if each is not None and each['friends_count'] is not None:
+            friends_count.append(int(each['friends_count']))
+        else:
+            friends_count.append(0)
+
+    favourites_count=[]
+    for each in user['public_metrics']:
+        if each is not None and each['favourites_count'] is not None:
+            favourites_count.append(int(each['favourites_count']))
+        else:
+            favourites_count.append(0)
+
+    listed_count=[]
+    for each in user['public_metrics']:
+        if each is not None and each['listed_count'] is not None:
+            listed_count.append(int(each['listed_count']))
+        else:
+            listed_count.append(0)
+
+    media_count=[]
+    for each in user['public_metrics']:
+        if each is not None and each['media_count'] is not None:
+            media_count.append(int(each['media_count']))
+        else:
+            media_count.append(0)
+          
+    statuses_count=[]
+    for i,each in enumerate(node['public_metrics']):
+        if i==len(user):
+            break
+        if each is not None and isinstance(each,dict):
+            if each['statuses_count'] is not None:
+                statuses_count.append(each['statuses_count'])
+            else:
+                statuses_count.append(0)
+        else:
+            statuses_count.append(0)
+
+    screen_name_length=[]
+    for each in user['username']:
+        if each is not None:
+            screen_name_length.append(len(each))
+        else:
+            screen_name_length.append(int(0))
+            
+
+    created_at=user['created_at']
+    created_at=pd.to_datetime(created_at,unit='s')
+
+
+    df_followers_count=pd.DataFrame(followers_count)
+    followers_count=(df_followers_count-df_followers_count.mean())/df_followers_count.std()
+    followers_count=torch.tensor(np.array(followers_count),dtype=torch.float32)
+
+    date0=dt.strptime('Tue Sep 1 00:00:00 +0000 2020 ','%a %b %d %X %z %Y ')
+    active_days=[]
+    for each in created_at:
+        active_days.append((date0-each).days)
+        
+    active_days=pd.DataFrame(active_days)
+    active_days.fillna(int(0))
+    active_days=active_days.fillna(int(0)).astype(np.float32)
+    active_days=(active_days-active_days.mean())/active_days.std()
+    active_days=torch.tensor(np.array(active_days),dtype=torch.float32)
+
+    screen_name_length=pd.DataFrame(screen_name_length)
+    screen_name_length=(screen_name_length-screen_name_length.mean())/screen_name_length.std()
+    screen_name_length=torch.tensor(np.array(screen_name_length),dtype=torch.float32)
+
+    statuses_count=pd.DataFrame(statuses_count)
+    statuses_count=(statuses_count-statuses_count.mean())/statuses_count.std()
+    statuses_count=torch.tensor(np.array(statuses_count),dtype=torch.float32)
+
+    friends_count=pd.DataFrame(friends_count)
+    friends_count=(friends_count-friends_count.mean())/friends_count.std()
+    friends_count=torch.tensor(np.array(friends_count),dtype=torch.float32)
+
+    favourites_count=pd.DataFrame(favourites_count)
+    favourites_count=(favourites_count-favourites_count.mean())/favourites_count.std()
+    favourites_count=torch.tensor(np.array(favourites_count),dtype=torch.float32)
+
+    listed_count=pd.DataFrame(listed_count)
+    listed_count=(listed_count-listed_count.mean())/listed_count.std()
+    listed_count=torch.tensor(np.array(listed_count),dtype=torch.float32)
+
+    media_count=pd.DataFrame(media_count)
+    media_count=(media_count-media_count.mean())/media_count.std()
+    media_count=torch.tensor(np.array(media_count),dtype=torch.float32)
+
+    num_properties_tensor=torch.cat([followers_count,active_days,screen_name_length,statuses_count,friends_count,favourites_count,listed_count,media_count],dim=1)
+    torch.save(num_properties_tensor,path+'num_properties_tensor.pt')
+
+def create_cat_properties():
+    print('extracting cat_properties')
+    default_profile_image=[]
+    for each in user['profile_image_url']:
+        if each is not None:
+            if each=='https://abs.twimg.com/sticky/default_profile_images/default_profile_normal.png':
+                default_profile_image.append(int(1))
+            else:
+                default_profile_image.append(int(0))
+        else:
+            default_profile_image.append(int(1))
+
+    default_profile_image_tensor=torch.tensor(default_profile_image,dtype=torch.float)
+
+    verified=user['verified']
+    verified_list=[]
+    for each in verified:
+        if each == 'True ':
+            verified_list.append(1)
+        else:
+            verified_list.append(0)
+
+
+    cat_properties_tensor=default_profile_image_tensor.reshape([len(user),1])
+    torch.save(cat_properties_tensor,path+'cat_properties_tensor.pt')
+
+def get_each_user_tweets(edge):
+    edge=edge[edge.relation=='post']
+
+    src = list(edge[edge["relation"] == 'post']["source_id"])
+    dst = list(edge[edge["relation"] == 'post']["target_id"])
+
+    new_src = []
+    new_dst = []
+                
+    for s, t in tqdm(zip(src, dst)):
+        new_src.append(s)
+        new_dst.append(t)
+                    
+    src = new_src
+    dst = new_dst
+                
+    src = list(map(lambda x: uid_to_user_index[x], src))
+    dst = list(map(lambda x: tid_to_tweet_index[x], dst))
+
+    edge['target_id']=list(map(lambda x:tid_to_tweet_index[x],edge['target_id'].values))
+    edge['source_id']=list(map(lambda x:uid_to_user_index[x],edge['source_id'].values))
+
+
+    dict={i:[] for i in range(len(user))}
+    for i in tqdm(range(len(edge))):
         try:
-            source_id=uid_to_user_index[edge['source_id'][i]]
-            target_id=uid_to_user_index[edge['target_id'][i]]
+            edge.iloc[i]['source_id']
         except KeyError:
             continue
         else:
-            edge_index.append([uid_to_user_index[edge['source_id'][i]],uid_to_user_index[edge['target_id'][i]]])
-            edge_type.append(1)
-torch.save(torch.tensor(edge_index,dtype=torch.long).t(),path+'edge_index.pt')
-torch.save(torch.tensor(edge_type,dtype=torch.long),path+'edge_type.pt')
+            dict[edge.iloc[i]['source_id']].append(edge.iloc[i]['target_id'])
 
-#num_properties
-print('extracting num_properties')
-following_count=[]
-for i,each in enumerate(node['public_metrics']):
-    if i==len(user):
-        break
-    if each is not None and isinstance(each,dict):
-        if each['following_count'] is not None:
-            following_count.append(each['following_count'])
-        else:
-            following_count.append(0)
-    else:
-        following_count.append(0)
-        
-statues=[]
-for i,each in enumerate(node['public_metrics']):
-    if i==len(user):
-        break
-    if each is not None and isinstance(each,dict):
-        if each['listed_count'] is not None:
-            statues.append(each['listed_count'])
-        else:
-            statues.append(0)
-    else:
-        statues.append(0)
-        
-followers_count=[]
-for each in user['public_metrics']:
-    if each is not None and each['followers_count'] is not None:
-        followers_count.append(int(each['followers_count']))
-    else:
-        followers_count.append(0)
+    np.save('results/each_user_tweets.npy',dict)
 
-        
-screen_name_length=[]
-for each in user['username']:
-    if each is not None:
-        screen_name_length.append(len(each))
-    else:
-        screen_name_length.append(int(0))
-        
+if __name__ == "__main__":
+    print('loading raw data')
+    node=pd.read_json(node_path)
+    edge=pd.read_csv(edge_path)
+    edge['source_id'] = edge['source_id'].astype(float)
+    edge['target_id'] = edge['target_id'].astype(float)
 
-created_at=user['created_at']
-created_at=pd.to_datetime(created_at,unit='s')
+    user, tweet = create_user_and_tweet(node)
 
+    user_index_to_uid = list(user.id)
+    tweet_index_to_tid = list(tweet.id)
+    uid_to_user_index = {x : i for i, x in enumerate(user_index_to_uid)}
+    tid_to_tweet_index = {x : i for i, x in enumerate(tweet_index_to_tid)}
 
-df_followers_count=pd.DataFrame(followers_count)
-followers_count=(df_followers_count-df_followers_count.mean())/df_followers_count.std()
-followers_count=torch.tensor(np.array(followers_count),dtype=torch.float32)
+    if not os.path.exists("results"):
+        os.mkdir("results")
 
-date0=dt.strptime('Tue Sep 1 00:00:00 +0000 2020 ','%a %b %d %X %z %Y ')
-active_days=[]
-for each in created_at:
-    active_days.append((date0-each).days)
-    
-active_days=pd.DataFrame(active_days)
-active_days.fillna(int(0))
-active_days=active_days.fillna(int(0)).astype(np.float32)
-active_days=(active_days-active_days.mean())/active_days.std()
-active_days=torch.tensor(np.array(active_days),dtype=torch.float32)
-
-screen_name_length=pd.DataFrame(screen_name_length)
-screen_name_length=(screen_name_length-screen_name_length.mean())/screen_name_length.std()
-screen_name_length=torch.tensor(np.array(screen_name_length),dtype=torch.float32)
-
-following_count=pd.DataFrame(following_count)
-following_count=(following_count-following_count.mean())/following_count.std()
-following_count=torch.tensor(np.array(following_count),dtype=torch.float32)
-
-statues=pd.DataFrame(statues)
-statues=(statues-statues.mean())/statues.std()
-statues=torch.tensor(np.array(statues),dtype=torch.float32)
-
-num_properties_tensor=torch.cat([followers_count,active_days,screen_name_length,following_count,statues],dim=1)
-torch.save(num_properties_tensor,path+'num_properties_tensor.pt')
-
-#cat_properties
-print('extracting cat_properties')
-default_profile_image=[]
-for each in user['profile_image_url']:
-    if each is not None:
-        if each=='http://abs.twimg.com/sticky/default_profile_images/default_profile_normal.png ':
-            default_profile_image.append(int(1))
-        else:
-            default_profile_image.append(int(0))
-    else:
-        default_profile_image.append(int(1))
-
-default_profile_image_tensor=torch.tensor(default_profile_image,dtype=torch.float)
-
-# protected=user['protected']
-# protected_list=[]
-# for each in protected:
-#     if each == 'True ':
-#         protected_list.append(1)
-#     else:
-#         protected_list.append(0)
-
-verified=user['verified']
-verified_list=[]
-for each in verified:
-    if each == 'True ':
-        verified_list.append(1)
-    else:
-        verified_list.append(0)
-
-
-cat_properties_tensor=default_profile_image_tensor.reshape([5301,1])
-torch.save(cat_properties_tensor,path+'cat_properties_tensor.pt')
-
-#get each_user_tweets
-# TODO: we already have each user tweets from each user so we do not need to do this. Adjust this section accordingly
-#user, tweet = fast_merge("processed data", '209')
-
-user_index_to_uid = list(user.id)
-tweet_index_to_tid = list(tweet.id)
-        
-uid_to_user_index = {x : i for i, x in enumerate(user_index_to_uid)}
-tid_to_tweet_index = {x : i for i, x in enumerate(tweet_index_to_tid)}
-
-edge=pd.read_csv("/processed data/edge.csv")
-
-edge=edge[edge.relation=='post']
-
-src = list(edge[edge["relation"] == 'post']["source_id"])
-dst = list(edge[edge["relation"] == 'post']["target_id"])
-
-new_src = []
-new_dst = []
-            
-for s, t in tqdm(zip(src, dst)):
-    new_src.append(s)
-    new_dst.append(t)
-                
-src = new_src
-dst = new_dst
-            
-src = list(map(lambda x: uid_to_user_index[x], src))
-dst = list(map(lambda x: tid_to_tweet_index[x], dst))
-
-edge['target_id']=list(map(lambda x:tid_to_tweet_index[x],edge['target_id'].values))
-
-edge['source_id']=list(map(lambda x:uid_to_user_index[x],edge['source_id'].values))
-
-
-
-dict={i:[] for i in range(len(user))}
-for i in tqdm(range(len(edge))):
-    try:
-        edge.iloc[i]['source_id']
-    except KeyError:
-        continue
-    else:
-        dict[edge.iloc[i]['source_id']].append(edge.iloc[i]['target_id'])
-
-np.save('processed_data/each_user_tweets.npy',dict)
+    create_graph_info()
+    create_num_properties()
+    create_cat_properties()
+    get_each_user_tweets(edge)
