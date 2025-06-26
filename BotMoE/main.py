@@ -219,7 +219,7 @@ class Trainer:
         if(metrics['acc']<self.best_val_acc and metrics['acc']>0.85):
             self.nohup+=1
         if(metrics['acc']>0.866):
-            torch.save(self.model,save_pth+"acc:{:.4f} seed:{}.pth".format(metrics['acc'],seed))
+            torch.save(self.model,save_pth+"acc_{:.4f}_seed_{}.pth".format(metrics['acc'],seed))
             logger.info(self.model)
             self.info+=1
 
