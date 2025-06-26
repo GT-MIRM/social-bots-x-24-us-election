@@ -237,14 +237,14 @@ def get_each_user_tweets(edge):
 if __name__ == "__main__":
     print('loading raw data')
     node=pd.read_json(node_path)
-    edge=pd.read_csv(edge_path)
+    edge=pd.read_csv(edge_path, dtype={'source_id': str, 'target_id': str})
     edge['source_id'] = edge['source_id'].astype(float)
-    edge['target_id'] = edge['target_id'].astype(float)
+    edge['target_id'] = edge['target_id']
 
     user, tweet = create_user_and_tweet(node)
 
     user_index_to_uid = list(user.id)
-    tweet_index_to_tid = list(tweet.id)
+    tweet_index_to_tid = list(tweet.id.astype(str))
     uid_to_user_index = {x : i for i, x in enumerate(user_index_to_uid)}
     tid_to_tweet_index = {x : i for i, x in enumerate(tweet_index_to_tid)}
 
