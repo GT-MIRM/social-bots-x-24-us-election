@@ -1,2 +1,4 @@
 des_tensor.pt filter=lfs diff=lfs merge=lfs -text
 tweets_tensor.pt filter=lfs diff=lfs merge=lfs -text
+.pt filter=lfs diff=lfs merge=lfs -text
+preprocessing/results/num_properties_tensor.pt filter=lfs diff=lfs merge=lfs -text
