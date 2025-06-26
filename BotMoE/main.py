@@ -6,7 +6,7 @@ import traceback
 seed=set_random_seed()
 
 
-import torch 
+import torch
 import torch.nn as nn
 import torch.optim as optim
 
@@ -32,8 +32,8 @@ class Trainer:
         self.info=0
 
         self.model_init()
-        
-                
+
+
         self.device = device
         self.model.to(self.device)
         #self.loader = loader
@@ -47,7 +47,7 @@ class Trainer:
                                 num_neighbors=[256] * 2,
                                 batch_size=batch_size,
                                 input_nodes=self.data.val_idx)
-       
+
         self.optimizer_init(optimizer,weight_decay)
 
         self.loss_func = nn.CrossEntropyLoss()
@@ -57,25 +57,23 @@ class Trainer:
         self.best_test_recall=0
         self.nohup=0
 
-        
 
     def model_init(self):
         '''
         for i in range(self.model.num_gnn):
             self.model.gnn_moe.moe.experts[i].apply(init_weights)
-        
+
         for i in range(self.model.num_text):
             self.model.text_moe.experts[i].apply(init_weights)
-        
+
         for i in range(self.model.num_cat):
             self.model.cat_moe.moe.experts[i].apply(init_weights)
 
         '''
-     
+
         self.model.apply(init_weights)
         #self.model.mlp_classifier.apply(init_weights)
-        
-        
+
         nn.init.constant_(self.model.gcn_moe.moe.w_gate,0.1)
         nn.init.constant_(self.model.rgcn_moe.moe.w_gate,0.1)
         nn.init.constant_(self.model.rgt_moe.moe.w_gate,0.1)
@@ -86,7 +84,7 @@ class Trainer:
         nn.init.constant_(self.model.rgt_moe.moe.w_noise,0.1)
         nn.init.constant_(self.model.text_moe.w_noise,0.1)
         nn.init.constant_(self.model.cat_moe.moe.w_noise,0.1)
-        
+
         '''
         #load pretrain
         self.model.gnn_moe.moe.w_gate.weight=torch.load(f'MoE/mixture-of-experts/twibot-20/pretrain/gnn_w_gate{self.idx}.pth')
@@ -112,14 +110,14 @@ class Trainer:
 
     def optimizer_init(self,optimizer,weight_decay):
 
-        
+
         self.optimizer = optimizer(self.model.parameters(),lr=1e-5,weight_decay=weight_decay)
         self.scheduler = optim.lr_scheduler.MultiStepLR(self.optimizer,milestones=[200,600],gamma = 0.8)
 
 
     def train(self):
         #des_tensor,tweets_tensor,num_prop,category_prop,edge_index,edge_type,labels,train_idx,val_idx,test_idx,num_for_h=self.data
-       
+
         for epoch in range(self.epochs):
             all_label = []
             all_pred = []
@@ -132,7 +130,7 @@ class Trainer:
                     print("Early stopping")
                     break
                 self.curr_epoch=epoch
-               
+
                 n_batch=batch.batch_size
                 batch=batch.to(self.device)
                 output,exp_loss = self.model(batch.des_embedding,batch.tweet_embedding,batch.num_property_embedding,batch.cat_property_embedding,batch.num_for_h,batch.edge_index,batch.edge_type)
@@ -143,17 +141,17 @@ class Trainer:
                 loss = self.loss_func(out, label)+exp_loss
                 ave_loss += loss.item() * n_batch
                 cnt += n_batch
-               
+
                 loss = self.loss_func(out,label)+exp_loss
-                
-                self.optimizer.zero_grad() 
+
+                self.optimizer.zero_grad()
                 loss.backward()
                 ## add gradient clip
                 nn.utils.clip_grad_value_(self.model.parameters(),1000)
                 self.optimizer.step()
             self.scheduler.step()
             ave_loss /= cnt
-           
+
             all_label = torch.stack(all_label)
             all_pred = torch.stack(all_pred)
             metrics, plog = calc_metrics(all_label, all_pred)
@@ -174,7 +172,7 @@ class Trainer:
                     self.model.rgt_moe.moe.w_noise.requires_grad=True
 
             print(plog)
-            
+
             self.validation(epoch,self.val_loader,name='val')
         return
 
@@ -216,18 +214,18 @@ class Trainer:
             self.best_test_recall=metrics['recall']
             logger.info(f"best acc:{self.best_val_acc} f1:{self.best_test_f1} precision:{self.best_test_precision} recall:{self.best_test_recall} seed {seed}")
             self.nohup=0
-            
-            
+
+
         if(metrics['acc']<self.best_val_acc and metrics['acc']>0.85):
             self.nohup+=1
-        if(metrics['acc']>0.871):
+        if(metrics['acc']>0.866):
             torch.save(self.model,save_pth+"acc:{:.4f} seed:{}.pth".format(metrics['acc'],seed))
             logger.info(self.model)
             self.info+=1
-        
-        return 
 
-        
+        return
+
+
 if __name__ == '__main__':
     exp_name="load&fix"  # Name of your experiment for logging purposes
     idx=0
@@ -262,21 +260,21 @@ if __name__ == '__main__':
     num_gnn=3
 
     # Number of runs for testing
-    test_run=range(1)
+    test_run=range(5)
 
     dataset=Twi20manipulated(p="p", exp="exp", root=root,device=device)
 
 
     ###Train
-    for align_size in align_size_set:       
+    for align_size in align_size_set:
         for j in test_run:
             logger.info("___________________________________________________________________")
             logger.info(f"test_run{j}  combined mode hidden_size:{4} align_size: {align_size} num_gnn {num_gnn} gnn_k:{gnn_k}")
             i=0
             while(i<5):
                     #logger.info(f"run {i} ")
-                try: 
-                    trainer = Trainer(idx,dataset,epochs = 3, device=device,batch_size=1024)
+                try:
+                    trainer = Trainer(idx, dataset, epochs=400, device=device,batch_size=1024)
                     trainer.train()
 
                     logger.info(f"{exp_name} best acc:{trainer.best_val_acc} f1:{trainer.best_test_f1} precision:{trainer.best_test_precision} recall:{trainer.best_test_recall} seed:{seed} ")
@@ -292,7 +290,7 @@ if __name__ == '__main__':
                         seed=set_random_seed()
                         import random
                         import numpy as np
-                        import torch 
+                        import torch
                         import torch.nn as nn
                         import torch.optim as optim
                         import logging
