@@ -14,6 +14,7 @@ path = 'results/'
 edge_path = 'sample-edge.csv'
 node_path = 'sample-node.json'
 
+
 def create_user_and_tweet(node):
     print('processing raw data')
     
@@ -173,7 +174,7 @@ def create_num_properties():
     media_count=(media_count-media_count.mean())/media_count.std()
     media_count=torch.tensor(np.array(media_count),dtype=torch.float32)
 
-    num_properties_tensor=torch.cat([followers_count,active_days,screen_name_length,statuses_count,friends_count,favourites_count,listed_count,media_count],dim=1)
+    num_properties_tensor=torch.cat([followers_count,active_days,screen_name_length, friends_count, statuses_count], dim=1)
     torch.save(num_properties_tensor,path+'num_properties_tensor.pt')
 
 def create_cat_properties():
@@ -190,17 +191,30 @@ def create_cat_properties():
 
     default_profile_image_tensor=torch.tensor(default_profile_image,dtype=torch.float)
 
+    if 'protected' not in user.columns:
+        user['protected'] = False
+
+    protected=user['protected']
+    protected_list=[]
+    for each in protected:
+        if each == 'True ' or each is True:
+            protected_list.append(1)
+        else:
+            protected_list.append(0)
+
     verified=user['verified']
     verified_list=[]
     for each in verified:
-        if each == 'True ':
+        if each == 'True ' or each is True:
             verified_list.append(1)
         else:
             verified_list.append(0)
 
+    cat_properties_tensor = torch.stack([default_profile_image_tensor,
+                                         torch.tensor(protected_list, dtype=torch.float),
+                                         torch.tensor(verified_list, dtype=torch.float)], dim=1)
+    torch.save(cat_properties_tensor, path + 'cat_properties_tensor.pt')
 
-    cat_properties_tensor=default_profile_image_tensor.reshape([len(user),1])
-    torch.save(cat_properties_tensor,path+'cat_properties_tensor.pt')
 
 def get_each_user_tweets(edge):
     edge=edge[edge.relation=='post']
