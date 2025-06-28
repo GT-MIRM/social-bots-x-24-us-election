@@ -10,10 +10,6 @@ from datetime import datetime as dt
 from transformers import pipeline
 import os
 
-path = 'results/'
-edge_path = 'sample-edge.csv'
-node_path = 'sample-node.json'
-
 
 def create_user_and_tweet(node):
     print('processing raw data')
@@ -54,7 +50,7 @@ def create_user_and_tweet(node):
 
     return user, tweet
 
-def create_graph_info():
+def create_graph_info(path):
     print('extracting graph info')
     edge_index=[]
     edge_type=[]
@@ -73,7 +69,7 @@ def create_graph_info():
     torch.save(torch.tensor(edge_index,dtype=torch.long).t(),path+'edge_index.pt')
     torch.save(torch.tensor(edge_type,dtype=torch.long),path+'edge_type.pt')
 
-def create_num_properties():
+def create_num_properties(path):
     print('extracting num_properties')
 
     followers_count=[]
@@ -148,6 +144,7 @@ def create_num_properties():
     active_days.fillna(int(0))
     active_days=active_days.fillna(int(0)).astype(np.float32)
     active_days=(active_days-active_days.mean())/active_days.std()
+
     active_days=torch.tensor(np.array(active_days),dtype=torch.float32)
 
     screen_name_length=pd.DataFrame(screen_name_length)
@@ -177,7 +174,7 @@ def create_num_properties():
     num_properties_tensor=torch.cat([followers_count,active_days,screen_name_length, friends_count, statuses_count], dim=1)
     torch.save(num_properties_tensor,path+'num_properties_tensor.pt')
 
-def create_cat_properties():
+def create_cat_properties(path):
     print('extracting cat_properties')
     default_profile_image=[]
     for each in user['profile_image_url']:
@@ -216,7 +213,7 @@ def create_cat_properties():
     torch.save(cat_properties_tensor, path + 'cat_properties_tensor.pt')
 
 
-def get_each_user_tweets(edge):
+def get_each_user_tweets(edge, results_path):
     edge=edge[edge.relation=='post']
 
     src = list(edge[edge["relation"] == 'post']["source_id"])
@@ -248,12 +245,13 @@ def get_each_user_tweets(edge):
         else:
             dict[edge.iloc[i]['source_id']].append(edge.iloc[i]['target_id'])
 
-    np.save('results/each_user_tweets.npy',dict)
+    results_path = os.path.join(results_path, "each_user_tweets.npy")
+    np.save(results_path, dict)
 
 
-def Des_embbeding():
+def Des_embbeding(path):
         print('Running feature1 embedding')
-        path="./results/des_tensor.pt"
+        path = os.path.join(path, "des_tensor.pt")
         if not os.path.exists(path):
             des_vec=[]
             for k,each in enumerate(tqdm(user_text)):
@@ -276,9 +274,9 @@ def Des_embbeding():
         print('Finished')
         return des_tensor
 
-def tweets_embedding():
+def tweets_embedding(path):
         print('Running feature2 embedding')
-        path="./results/tweets_tensor.pt"
+        path = os.path.join(path, "tweets_tensor.pt")
         if not os.path.exists(path):
             tweets_list=[]
             for i in tqdm(range(len(each_user_tweets))):
@@ -311,13 +309,16 @@ def tweets_embedding():
                 tweets_list.append(total_each_person_tweets)
                         
             tweet_tensor=torch.stack(tweets_list)
-            torch.save(tweet_tensor,"./results/tweets_tensor.pt")
+            torch.save(tweet_tensor, path)
             
         else:
             tweets_tensor=torch.load(path)
         print('Finished')
 
 if __name__ == "__main__":
+    results_path = 'sample-results/'
+    edge_path = 'sample-data/sample-edge.csv'
+    node_path = 'sample-data/sample-node.json'
 
     print('loading raw data')
     node=pd.read_json(node_path)
@@ -335,17 +336,19 @@ if __name__ == "__main__":
     if not os.path.exists("results"):
         os.mkdir("results")
 
-    create_graph_info()
-    create_num_properties()
-    create_cat_properties()
-    get_each_user_tweets(edge)
+    create_graph_info(results_path)
+    create_num_properties(results_path)
+    create_cat_properties(results_path)
+    get_each_user_tweets(edge, results_path)
 
     user_text=list(user['description'])
     tweet_text = [text for text in tweet.content]
-    each_user_tweets = np.load('./results/each_user_tweets.npy', allow_pickle=True).item()
+    path = os.path.join(results_path, "each_user_tweets.npy")
+    each_user_tweets = np.load(path, allow_pickle=True).item()
     # if you do not have a CUDA approved GPU, use device=-1 to use your CPU
-    feature_extract=pipeline('feature-extraction',model='roberta-base',tokenizer='roberta-base',device=0,padding=True, truncation=True,max_length=50, add_special_tokens = True)
+    device_id = 0 if torch.cuda.is_available() else -1
+    feature_extract=pipeline('feature-extraction',model='roberta-base',tokenizer='roberta-base',device=device_id,padding=True, truncation=True,max_length=50, add_special_tokens = True)
 
 
-    Des_embbeding()
-    tweets_embedding()
+    Des_embbeding(results_path)
+    tweets_embedding(results_path)
