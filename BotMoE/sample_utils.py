@@ -78,6 +78,40 @@ def get_train_data(dataset_name):
                 test_idx=test_idx,
                 num_nodes=des_embedding.shape[0])
 
+def get_test_data(dataset_name):
+    path = f'data/{dataset_name}/processed_data'
+    if not osp.exists(path):
+        raise KeyError(f"Path {path} does not exist.")
+
+    des_embedding = torch.load(osp.join(path, 'des_tensor.pt'))
+    tweet_embedding = torch.load(osp.join(path, 'tweets_tensor.pt'))
+    num_property_embedding = torch.load(osp.join(path, 'num_properties_tensor.pt'))
+    cat_property_embedding = torch.load(osp.join(path, 'cat_properties_tensor.pt'))
+    edge_type = torch.load(osp.join(path, 'edge_type.pt'))
+    edge_index = torch.load(osp.join(path, 'edge_index.pt'))
+
+    num_for_h = torch.load(f'{path}/num_properties_tensor.pt')
+    num_for_h = torch.cat((torch.zeros((229580-11826, num_for_h.shape[-1])), num_for_h), dim=0)
+
+    # If you have no labels, use a placeholder:
+    labels = torch.full((des_embedding.shape[0],), -1, dtype=torch.long)
+
+    # If you have no splits, assume you want to predict for ALL nodes:
+    test_idx = torch.arange(0, des_embedding.shape[0])
+
+    return Data(
+        edge_index=edge_index,
+        edge_type=edge_type,
+        y=labels,  # dummy placeholder
+        num_for_h=num_for_h,
+        des_embedding=des_embedding,
+        tweet_embedding=tweet_embedding,
+        num_property_embedding=num_property_embedding,
+        cat_property_embedding=cat_property_embedding,
+        test_idx=test_idx,
+        num_nodes=des_embedding.shape[0]
+    )
+
 
 def get_train_data_with_t5(dataset_name):
     path = '/data3/whr/lyh/MoE/mixture-of-experts/BotRGCN/{}/processed_data'.format(data_index[dataset_name])
