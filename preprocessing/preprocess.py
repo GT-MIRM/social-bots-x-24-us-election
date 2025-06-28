@@ -86,26 +86,26 @@ def create_num_properties(path):
         else:
             friends_count.append(0)
 
-    favourites_count=[]
-    for each in user['public_metrics']:
-        if each is not None and each['favourites_count'] is not None:
-            favourites_count.append(int(each['favourites_count']))
-        else:
-            favourites_count.append(0)
+    # favourites_count=[]
+    # for each in user['public_metrics']:
+    #     if each is not None and each['favourites_count'] is not None:
+    #         favourites_count.append(int(each['favourites_count']))
+    #     else:
+    #         favourites_count.append(0)
 
-    listed_count=[]
-    for each in user['public_metrics']:
-        if each is not None and each['listed_count'] is not None:
-            listed_count.append(int(each['listed_count']))
-        else:
-            listed_count.append(0)
+    # listed_count=[]
+    # for each in user['public_metrics']:
+    #     if each is not None and each['listed_count'] is not None:
+    #         listed_count.append(int(each['listed_count']))
+    #     else:
+    #         listed_count.append(0)
 
-    media_count=[]
-    for each in user['public_metrics']:
-        if each is not None and each['media_count'] is not None:
-            media_count.append(int(each['media_count']))
-        else:
-            media_count.append(0)
+    # media_count=[]
+    # for each in user['public_metrics']:
+    #     if each is not None and each['media_count'] is not None:
+    #         media_count.append(int(each['media_count']))
+    #     else:
+    #         media_count.append(0)
           
     statuses_count=[]
     for i,each in enumerate(node['public_metrics']):
@@ -159,17 +159,17 @@ def create_num_properties(path):
     friends_count=(friends_count-friends_count.mean())/friends_count.std()
     friends_count=torch.tensor(np.array(friends_count),dtype=torch.float32)
 
-    favourites_count=pd.DataFrame(favourites_count)
-    favourites_count=(favourites_count-favourites_count.mean())/favourites_count.std()
-    favourites_count=torch.tensor(np.array(favourites_count),dtype=torch.float32)
+    # favourites_count=pd.DataFrame(favourites_count)
+    # favourites_count=(favourites_count-favourites_count.mean())/favourites_count.std()
+    # favourites_count=torch.tensor(np.array(favourites_count),dtype=torch.float32)
 
-    listed_count=pd.DataFrame(listed_count)
-    listed_count=(listed_count-listed_count.mean())/listed_count.std()
-    listed_count=torch.tensor(np.array(listed_count),dtype=torch.float32)
+    # listed_count=pd.DataFrame(listed_count)
+    # listed_count=(listed_count-listed_count.mean())/listed_count.std()
+    # listed_count=torch.tensor(np.array(listed_count),dtype=torch.float32)
 
-    media_count=pd.DataFrame(media_count)
-    media_count=(media_count-media_count.mean())/media_count.std()
-    media_count=torch.tensor(np.array(media_count),dtype=torch.float32)
+    # media_count=pd.DataFrame(media_count)
+    # media_count=(media_count-media_count.mean())/media_count.std()
+    # media_count=torch.tensor(np.array(media_count),dtype=torch.float32)
 
     num_properties_tensor=torch.cat([followers_count,active_days,screen_name_length, friends_count, statuses_count], dim=1)
     torch.save(num_properties_tensor,path+'num_properties_tensor.pt')
