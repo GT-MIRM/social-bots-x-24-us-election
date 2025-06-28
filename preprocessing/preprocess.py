@@ -18,7 +18,7 @@ def create_user_and_tweet(node):
     tweet_rows = []
 
     for _, user in node.iterrows():
-        user_id = user.get("id")
+        user_id = str(user.get("id"))
         user_row = {
             "id": user_id,
             "name": user.get("name", ""),
@@ -36,7 +36,7 @@ def create_user_and_tweet(node):
         posts = user.get("posts", [])
         for post in posts:
             tweet_rows.append({
-                "id": post.get("id"),
+                "id": str(post.get("id")),
                 "user_id": user_id,
                 "content": post.get("content", ""),
                 "replyCount": post.get("replyCount", 0),
@@ -323,14 +323,14 @@ if __name__ == "__main__":
     print('loading raw data')
     node=pd.read_json(node_path)
     edge=pd.read_csv(edge_path, dtype={'source_id': str, 'target_id': str})
-    edge['source_id'] = edge['source_id'].astype(float)
-    edge['target_id'] = edge['target_id']
+    edge['source_id'] = edge['source_id'].astype(dtype=float)
+    edge['target_id'] = edge['target_id'].astype(float)
 
     user, tweet = create_user_and_tweet(node)
 
-    user_index_to_uid = list(user.id)
-    tweet_index_to_tid = list(tweet.id.astype(str))
-    uid_to_user_index = {x : i for i, x in enumerate(user_index_to_uid)}
+    user_index_to_uid = list(user.id.astype(float))
+    tweet_index_to_tid = list(tweet.id.astype(float))
+    uid_to_user_index: dict[float, int] = {x : i for i, x in enumerate(user_index_to_uid)}
     tid_to_tweet_index = {x : i for i, x in enumerate(tweet_index_to_tid)}
 
     if not os.path.exists("results"):
