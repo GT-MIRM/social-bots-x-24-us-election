@@ -15,7 +15,7 @@ from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_sc
     roc_auc_score, precision_recall_curve, auc
 import torch
 import torch.nn.functional as func
-
+import pickle
 
 def get_transfer_data():
     path = '/Users/yhany/Desktop/BotMoE/MoE/mixture-of-experts/twibot-20'
@@ -82,7 +82,14 @@ def get_test_data(dataset_name):
     path = f'data/{dataset_name}/processed_data'
     if not osp.exists(path):
         raise KeyError(f"Path {path} does not exist.")
+    with open(f'{path}/uid_to_user_index.pkl', 'rb') as f:
+        uid_to_user_index = pickle.load(f)
+    
+    index_to_uid = [None] * len(uid_to_user_index)
+    for uid, idx in uid_to_user_index.items():
+        index_to_uid[idx] = uid
 
+    user_ids = torch.tensor(index_to_uid, dtype=torch.long)  # or torch.long if they are int IDs
     des_embedding = torch.load(osp.join(path, 'des_tensor.pt'))
     tweet_embedding = torch.load(osp.join(path, 'tweets_tensor.pt'))
     num_property_embedding = torch.load(osp.join(path, 'num_properties_tensor.pt'))
@@ -109,7 +116,8 @@ def get_test_data(dataset_name):
         num_property_embedding=num_property_embedding,
         cat_property_embedding=cat_property_embedding,
         test_idx=test_idx,
-        num_nodes=des_embedding.shape[0]
+        num_nodes=des_embedding.shape[0],
+        user_id=user_ids
     )
 
 

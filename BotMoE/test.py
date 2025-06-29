@@ -58,10 +58,10 @@ if __name__ == '__main__':
             )
             n = batch.batch_size  # target nodes only
             preds = out[:n]
-            # node_ids = batch.id[:n]  # global node indices
+            node_ids = batch.user_id[:n]  # global node indices
 
             all_preds.append(preds.cpu())
-            # all_node_ids.append(node_ids.cpu())
+            all_node_ids.append(node_ids.cpu())
             n = batch.batch_size
             # all_preds.append(out[:n])
             # all_labels.append(batch.y[:n])
@@ -73,11 +73,13 @@ if __name__ == '__main__':
     # print("Test results:" + summary)
     pred = torch.cat(all_preds)
     pred_np = pred.cpu().numpy()
+    node_ids = torch.cat(all_node_ids)
+    node_ids_np = node_ids.numpy()
 
-    # Save as CSV
     df = pd.DataFrame({
+        'user_id': node_ids_np,
         'prediction': pred_np.argmax(axis=1) if pred_np.ndim > 1 else pred_np,
-        'probabilities': pred_np.tolist()  # optional: full softmax/logits
+        'probabilities': pred_np.tolist()
     })
 
     df.to_csv('artifacts/predictions/test_predictions.csv', index=False)

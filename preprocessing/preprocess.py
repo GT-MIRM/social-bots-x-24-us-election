@@ -9,6 +9,7 @@ from tqdm import tqdm
 from datetime import datetime as dt
 from transformers import pipeline
 import os
+import pickle
 
 
 def create_user_and_tweet(node):
@@ -68,6 +69,14 @@ def create_graph_info(path):
                 edge_type.append(1)
     torch.save(torch.tensor(edge_index,dtype=torch.long).t(),path+'edge_index.pt')
     torch.save(torch.tensor(edge_type,dtype=torch.long),path+'edge_type.pt')
+    edge_index = torch.load(path+'edge_index.pt')
+    edge_type = torch.load(path+'edge_type.pt')
+
+    print(edge_index.shape)
+    print(edge_index)
+    print(edge_type.shape)
+    print(edge_type)
+
 
 def create_num_properties(path):
     print('extracting num_properties')
@@ -135,7 +144,8 @@ def create_num_properties(path):
     followers_count=(df_followers_count-df_followers_count.mean())/df_followers_count.std()
     followers_count=torch.tensor(np.array(followers_count),dtype=torch.float32)
 
-    date0=dt.strptime('Tue Sep 1 00:00:00 +0000 2020 ','%a %b %d %X %z %Y ')
+    # date0=dt.strptime('Tue Sep 1 00:00:00 +0000 2020 ','%a %b %d %X %z %Y ')
+    date0 = pd.Timestamp('2020-09-01 00:00:00', tz='UTC')
     active_days=[]
     for each in created_at:
         active_days.append((date0-each).days)
@@ -335,6 +345,12 @@ if __name__ == "__main__":
 
     if not os.path.exists("results"):
         os.mkdir("results")
+
+    # Save
+    path = os.path.join(results_path, "uid_to_user_index.pkl")
+    with open(path, 'wb') as f:
+        pickle.dump(uid_to_user_index, f)
+
 
     create_graph_info(results_path)
     create_num_properties(results_path)
