@@ -145,7 +145,7 @@ def create_num_properties(path):
     followers_count=torch.tensor(np.array(followers_count),dtype=torch.float32)
 
     # date0=dt.strptime('Tue Sep 1 00:00:00 +0000 2020 ','%a %b %d %X %z %Y ')
-    date0 = pd.Timestamp('2020-09-01 00:00:00', tz='UTC')
+    date0 = pd.Timestamp('2024-11-05 00:00:00', tz='UTC')
     active_days=[]
     for each in created_at:
         active_days.append((date0-each).days)
@@ -239,10 +239,15 @@ def get_each_user_tweets(edge, results_path):
     src = new_src
     dst = new_dst
                 
+    src = [x for x in src if pd.notna(x) and x in uid_to_user_index]
     src = list(map(lambda x: uid_to_user_index[x], src))
+    
+    dst = [x for x in dst if pd.notna(x) and x in tid_to_tweet_index]
     dst = list(map(lambda x: tid_to_tweet_index[x], dst))
 
-    edge['target_id']=list(map(lambda x:tid_to_tweet_index[x],edge['target_id'].values))
+    # edge['target_id']=list(map(lambda x:tid_to_tweet_index[x],edge['target_id'].values))
+    edge = edge[edge['target_id'].isin(tid_to_tweet_index)].copy()
+    edge['target_id'] = edge['target_id'].map(tid_to_tweet_index)
     edge['source_id']=list(map(lambda x:uid_to_user_index[x],edge['source_id'].values))
 
 
@@ -326,9 +331,9 @@ def tweets_embedding(path):
         print('Finished')
 
 if __name__ == "__main__":
-    results_path = 'sample-results/'
-    edge_path = 'sample-data/sample-edge.csv'
-    node_path = 'sample-data/sample-node.json'
+    results_path = 'results/'
+    edge_path = 'processed data/edge.csv'
+    node_path = 'processed data/node.json'
 
     print('loading raw data')
     node=pd.read_json(node_path)
@@ -341,7 +346,7 @@ if __name__ == "__main__":
     user_index_to_uid = list(user.id.astype(float))
     tweet_index_to_tid = list(tweet.id.astype(float))
     uid_to_user_index: dict[float, int] = {x : i for i, x in enumerate(user_index_to_uid)}
-    tid_to_tweet_index = {x : i for i, x in enumerate(tweet_index_to_tid)}
+    tid_to_tweet_index: dict[float, int] =  {x : i for i, x in enumerate(tweet_index_to_tid)}
 
     if not os.path.exists("results"):
         os.mkdir("results")
