@@ -145,7 +145,7 @@ def create_num_properties(path):
     followers_count=torch.tensor(np.array(followers_count),dtype=torch.float32)
 
     # date0=dt.strptime('Tue Sep 1 00:00:00 +0000 2020 ','%a %b %d %X %z %Y ')
-    date0 = pd.Timestamp('2024-11-05 00:00:00', tz='UTC')
+    date0 = pd.Timestamp('2024-11-30 00:00:00', tz='UTC')
     active_days=[]
     for each in created_at:
         active_days.append((date0-each).days)
