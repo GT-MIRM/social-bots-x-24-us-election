@@ -171,3 +171,7 @@ preprocessing/processed data/
 */Twibot-20/label.csv
 */Twibot-20/node.json
 */Twibot-20/split.csv
+
+# Don't check in processed TwiBot-20 data.
+twibot_20/processed_data/*.pt
+twibot_20/processed_data/*.npy
