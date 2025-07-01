@@ -67,14 +67,12 @@ def create_nodes(df):
                         "followers_count": user_dict.get("followersCount", 0),
                         "friends_count": user_dict.get("friendsCount", 0),
                         "statuses_count": user_dict.get("statusesCount", 0),
-                        "favourites_count": user_dict.get("favouritesCount", 0),
-                        "listed_count": user_dict.get("listedCount", 0),
-                        "media_count": user_dict.get("mediaCount", 0),
                     },
                     "url": user_dict.get("url", ""),
                     "profile_image_url": user_dict.get("profileImageUrl", ""),
                     "location": user_dict.get("location", ""),
                     "verified": user_dict.get("verified", False),
+                    "protected": user_dict.get("protected", False),
                     "description": user_dict.get("rawDescription", ""),
                     "created_at": user_dict.get("created", None),
                     "posts": [tweet]
@@ -102,14 +100,11 @@ def create_edges(df):
     if reply_col:
         df[reply_col] = df[reply_col].astype(str, errors='ignore')
 
-        # Remove obvious placeholders like 'nan', 'None', etc.
         reply_edges = df[
             (df[reply_col].str.lower() != 'nan') &
             (df[reply_col].str.lower() != 'none') &
             (df[reply_col].str.lower() != 'pw')
         ]
-
-        # Build edge list
         reply_edge_list = pd.DataFrame({
             "source_id": reply_edges['user_id_str'],  # user who replied
             "relation": "reply",
@@ -119,8 +114,6 @@ def create_edges(df):
     
     if 'retweetedTweet' in df.columns:
         retweet_edges = df[(df['retweetedTweet'] == True)].copy()
-
-        # Build edge list
         retweet_edge_list = pd.DataFrame({
             "source_id": retweet_edges['user_id_str'],  # user who replied
             "relation": "retweet",
@@ -136,7 +129,6 @@ def create_edges(df):
         (df[reply_col].str.lower() == 'pw'))
         ].copy()
     
-    # Build edge list
     post_edge_list = pd.DataFrame({
         "source_id": post_edges['user_id_str'],  # user who replied
         "relation": "post",
@@ -155,9 +147,7 @@ if __name__ == "__main__":
                 print(path)
                 
                 df = pd.read_csv(filepath_or_buffer=path, low_memory=False)
-                
                 create_nodes(df)
-                
                 edges = create_edges(df)
                 all_edges.append(edges)
 

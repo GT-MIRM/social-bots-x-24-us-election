@@ -94,27 +94,6 @@ def create_num_properties(path):
             friends_count.append(int(each['friends_count']))
         else:
             friends_count.append(0)
-
-    # favourites_count=[]
-    # for each in user['public_metrics']:
-    #     if each is not None and each['favourites_count'] is not None:
-    #         favourites_count.append(int(each['favourites_count']))
-    #     else:
-    #         favourites_count.append(0)
-
-    # listed_count=[]
-    # for each in user['public_metrics']:
-    #     if each is not None and each['listed_count'] is not None:
-    #         listed_count.append(int(each['listed_count']))
-    #     else:
-    #         listed_count.append(0)
-
-    # media_count=[]
-    # for each in user['public_metrics']:
-    #     if each is not None and each['media_count'] is not None:
-    #         media_count.append(int(each['media_count']))
-    #     else:
-    #         media_count.append(0)
           
     statuses_count=[]
     for i,each in enumerate(node['public_metrics']):
@@ -144,7 +123,6 @@ def create_num_properties(path):
     followers_count=(df_followers_count-df_followers_count.mean())/df_followers_count.std()
     followers_count=torch.tensor(np.array(followers_count),dtype=torch.float32)
 
-    # date0=dt.strptime('Tue Sep 1 00:00:00 +0000 2020 ','%a %b %d %X %z %Y ')
     date0 = pd.Timestamp('2024-11-30 00:00:00', tz='UTC')
     active_days=[]
     for each in created_at:
@@ -168,18 +146,6 @@ def create_num_properties(path):
     friends_count=pd.DataFrame(friends_count)
     friends_count=(friends_count-friends_count.mean())/friends_count.std()
     friends_count=torch.tensor(np.array(friends_count),dtype=torch.float32)
-
-    # favourites_count=pd.DataFrame(favourites_count)
-    # favourites_count=(favourites_count-favourites_count.mean())/favourites_count.std()
-    # favourites_count=torch.tensor(np.array(favourites_count),dtype=torch.float32)
-
-    # listed_count=pd.DataFrame(listed_count)
-    # listed_count=(listed_count-listed_count.mean())/listed_count.std()
-    # listed_count=torch.tensor(np.array(listed_count),dtype=torch.float32)
-
-    # media_count=pd.DataFrame(media_count)
-    # media_count=(media_count-media_count.mean())/media_count.std()
-    # media_count=torch.tensor(np.array(media_count),dtype=torch.float32)
 
     num_properties_tensor=torch.cat([followers_count,active_days,screen_name_length, friends_count, statuses_count], dim=1)
     torch.save(num_properties_tensor,path+'num_properties_tensor.pt')
@@ -245,7 +211,6 @@ def get_each_user_tweets(edge, results_path):
     dst = [x for x in dst if pd.notna(x) and x in tid_to_tweet_index]
     dst = list(map(lambda x: tid_to_tweet_index[x], dst))
 
-    # edge['target_id']=list(map(lambda x:tid_to_tweet_index[x],edge['target_id'].values))
     edge = edge[edge['target_id'].isin(tid_to_tweet_index)].copy()
     edge['target_id'] = edge['target_id'].map(tid_to_tweet_index)
     edge['source_id']=list(map(lambda x:uid_to_user_index[x],edge['source_id'].values))
@@ -356,7 +321,6 @@ if __name__ == "__main__":
     with open(path, 'wb') as f:
         pickle.dump(uid_to_user_index, f)
 
-
     create_graph_info(results_path)
     create_num_properties(results_path)
     create_cat_properties(results_path)
@@ -366,10 +330,10 @@ if __name__ == "__main__":
     tweet_text = [text for text in tweet.content]
     path = os.path.join(results_path, "each_user_tweets.npy")
     each_user_tweets = np.load(path, allow_pickle=True).item()
+    
     # if you do not have a CUDA approved GPU, use device=-1 to use your CPU
     device_id = 0 if torch.cuda.is_available() else -1
     feature_extract=pipeline('feature-extraction',model='roberta-base',tokenizer='roberta-base',device=device_id,padding=True, truncation=True,max_length=50, add_special_tokens = True)
-
 
     Des_embbeding(results_path)
     tweets_embedding(results_path)
