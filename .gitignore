@@ -165,3 +165,9 @@ cython_debug/
 
 # Large files
 preprocessing/processed data/
+
+# Don't check in raw TwiBot-20 data that the author does not wish to be shared.
+*/Twibot-20/edge.csv
+*/Twibot-20/label.csv
+*/Twibot-20/node.json
+*/Twibot-20/split.csv

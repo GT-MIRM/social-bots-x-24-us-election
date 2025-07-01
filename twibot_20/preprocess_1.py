@@ -7,12 +7,13 @@ from dataset_tool import fast_merge,df_to_mask
 import os
 
 print('loading raw data')
-node=pd.read_json("../datasets/Twibot-20/node.json")
-edge=pd.read_csv("../datasets/Twibot-20/edge.csv")
-label=pd.read_csv("../datasets/Twibot-20/label.csv")
-split=pd.read_csv("../datasets/Twibot-20/split.csv")
+node=pd.read_json("Twibot-20/node.json")
+edge=pd.read_csv("Twibot-20/edge.csv")
+label=pd.read_csv("Twibot-20/label.csv")
+split=pd.read_csv("Twibot-20/split.csv")
+
 print('processing raw data')
-user,tweet=fast_merge(dataset='Twibot-20')
+user,tweet=fast_merge(dataset='Twibot-20', server_id="local")
 path='processed_data/'
 
 if not os.path.exists("processed_data"):
@@ -179,12 +180,13 @@ for each in verified:
     else:
         verified_list.append(0)
 
-
-cat_properties_tensor=default_profile_image_tensor.reshape([5301,1])
-torch.save(cat_properties_tensor,path+'cat_properties_tensor.pt')
+cat_properties_tensor = torch.stack([default_profile_image_tensor,
+                                     torch.tensor(protected_list, dtype=torch.float),
+                                     torch.tensor(verified_list, dtype=torch.float)], dim=1)
+torch.save(cat_properties_tensor, path + 'cat_properties_tensor.pt')
 
 #get each_user_tweets
-user, tweet = fast_merge("Twibot-20", '209')
+user, tweet = fast_merge(dataset='Twibot-20', server_id="local")
 
 user_index_to_uid = list(user.id)
 tweet_index_to_tid = list(tweet.id)
@@ -192,7 +194,7 @@ tweet_index_to_tid = list(tweet.id)
 uid_to_user_index = {x : i for i, x in enumerate(user_index_to_uid)}
 tid_to_tweet_index = {x : i for i, x in enumerate(tweet_index_to_tid)}
 
-edge=pd.read_csv("../datasets/Twibot-20/edge.csv")
+edge=pd.read_csv("Twibot-20/edge.csv")
 
 edge=edge[edge.relation=='post']
 
