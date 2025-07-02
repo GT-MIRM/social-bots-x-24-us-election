@@ -12,7 +12,7 @@ if __name__ == '__main__':
     device   = 'cpu'
 
     # Load test model
-    model = torch.load('artifacts/models/AllInOne1_rgcn_rgt_gcn/acc-0.8677-seed-205433643.pth', map_location=device)
+    model = torch.load('artifacts/models/AllInOne1_rgcn_rgt_gcn/acc_0.8736_seed_881550609.pth', map_location=device)
     model.eval().to(device)
     logger.info("Model loaded and set to evaluation mode")
 
