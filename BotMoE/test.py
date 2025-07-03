@@ -74,12 +74,19 @@ if __name__ == '__main__':
     pred = torch.cat(all_preds)
     pred_np = pred.cpu().numpy()
     node_ids = torch.cat(all_node_ids)
-    node_ids_np = node_ids.numpy()
+    probs = torch.nn.functional.softmax(pred, dim=1)
+
+    logits_np = pred.cpu().numpy().tolist()
+    probs_np = probs.cpu().numpy().tolist()
+    node_ids_np = node_ids.cpu().numpy()
+
+    predictions = pred_np.argmax(axis=1)
 
     df = pd.DataFrame({
         'user_id': node_ids_np,
-        'prediction': pred_np.argmax(axis=1) if pred_np.ndim > 1 else pred_np,
-        'probabilities': pred_np.tolist()
+        'prediction': predictions,
+        'logits': logits_np,
+        'probabilities': probs_np
     })
 
     df.to_csv('artifacts/predictions/test_predictions.csv', index=False)
