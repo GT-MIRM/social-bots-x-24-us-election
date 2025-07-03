@@ -256,9 +256,6 @@ def Des_embbeding(path):
         print('Finished')
         return des_tensor
 
-CHK_DATA = "./processed_data/tweets_partial.pt"
-CHK_STATE = "./processed_data/tweets_state.json"
-
 def tweets_embedding(path, resume=True, checkpoint_every=1000):
     """
     Incrementally builds tweets_tensor.pt.
@@ -267,7 +264,14 @@ def tweets_embedding(path, resume=True, checkpoint_every=1000):
     - resume: If True, resumes from the last checkpoint.
     - checkpoint_every: Saves progress every N users.
     """
+    CHK_DATA = os.path.join(path, "tweets_partial.pt")
+    CHK_STATE = os.path.join(path, "tweets_state.json")
+
     print("tweets_embedding...")
+    tensor_path = os.path.join(path, "tweets_tensor.pt")
+    if os.path.exists(tensor_path):
+        print(f"tweets_tensor.pt already exists at {tensor_path}. Skipping embedding.")
+        return
 
     if resume and os.path.exists(CHK_STATE):
         with open(CHK_STATE) as f:
@@ -313,7 +317,7 @@ def tweets_embedding(path, resume=True, checkpoint_every=1000):
             print(f"Checkpointed at index {i+1}")
 
     full_tensor = torch.stack(tweets_list)
-    torch.save(full_tensor, "./processed_data/tweets_tensor.pt")
+    torch.save(full_tensor, tensor_path)
 
     if os.path.exists(CHK_DATA):
         os.remove(pathlib.Path(CHK_DATA).resolve())
