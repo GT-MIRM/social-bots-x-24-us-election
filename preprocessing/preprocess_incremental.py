@@ -273,11 +273,11 @@ def tweets_embedding(path, resume=True, checkpoint_every=1000):
         print(f"tweets_tensor.pt already exists at {tensor_path}. Skipping embedding.")
         return
 
-    if resume and os.path.exists(CHK_STATE):
+    if resume and os.path.exists(CHK_STATE) and os.path.exists(CHK_DATA):
         with open(CHK_STATE) as f:
-            state = json.load(f)
-        start_idx = state["start_idx"]
-        tweets_list = torch.load(CHK_DATA)
+            start_idx = json.load(f)["start_idx"]
+        # Load as tensor, then convert to list
+        tweets_list = list(torch.load(CHK_DATA).unbind(0))
         print(f"Resuming at index {start_idx} (have {len(tweets_list)} users)")
     else:
         start_idx = 0
@@ -311,7 +311,8 @@ def tweets_embedding(path, resume=True, checkpoint_every=1000):
         tweets_list.append(total_each_person_tweets)
 
         if (i + 1) % checkpoint_every == 0:
-            torch.save(tweets_list, CHK_DATA)
+            # Save checkpoint as stacked tensor. File size will grow too large if you save as list.
+            torch.save(torch.stack(tweets_list), CHK_DATA)
             with open(CHK_STATE, "w") as f:
                 json.dump({"start_idx": i + 1}, f)
             print(f"Checkpointed at index {i+1}")
@@ -361,7 +362,7 @@ if __name__ == "__main__":
     tweet_text = [text for text in tweet.content]
     path = os.path.join(results_path, "each_user_tweets.npy")
     each_user_tweets = np.load(path, allow_pickle=True).item()
-    
+
     # if you do not have a CUDA approved GPU, use device=-1 to use your CPU
     device_id = 0 if torch.cuda.is_available() else -1
     feature_extract=pipeline('feature-extraction',model='roberta-base',tokenizer='roberta-base',device=device_id,padding=True, truncation=True,max_length=50, add_special_tokens = True)
