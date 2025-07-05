@@ -295,60 +295,6 @@ def tweets_embedding(path):
             tweets_tensor=torch.load(path)
         print('Finished')
 
-# AI generated improvement of tweets_embedding
-# def tweets_embedding(path):
-#     print('Running feature2 embedding')
-#     save_path = os.path.join(path, "tweets_tensor.pt")
-#     if os.path.exists(save_path):
-#         print('Finished')
-#         return torch.load(save_path)
-
-#     print("Prepare mapping: user_id -> list of tweet indices (limit 20 per user)")
-#     user_ids = list(each_user_tweets.keys())
-#     user_tweet_indices = [
-#         [tid_to_tweet_index[str(tid)] for tid in each_user_tweets[uid][:20] if str(tid) in tid_to_tweet_index]
-#         for uid in user_ids
-#     ]
-
-#     print("Flatten all tweet indices and keep mapping to user")
-#     tweet_indices = []
-#     user_ptrs = []
-#     for i, tweet_list in enumerate(user_tweet_indices):
-#         tweet_indices.extend(tweet_list)
-#         user_ptrs.extend([i] * len(tweet_list))
-
-#     print("Get tweet texts")
-#     all_tweet_texts = [tweet_text[idx] if tweet_text[idx] is not None else "" for idx in tweet_indices]
-
-#     print("Batch process all tweets")
-#     batch_size = 64
-#     tweet_embeds = []
-#     for i in tqdm(range(0, len(all_tweet_texts), batch_size)):
-#         batch = all_tweet_texts[i:i+batch_size]
-#         features = feature_extract(batch)
-#         # Average over sequence length for each tweet
-#         for feat in features:
-#             tweet_embeds.append(torch.tensor(feat).mean(dim=0))
-
-#     print("Aggregate per user")
-#     user_embeds = [torch.zeros(768) for _ in range(len(user_ids))]
-#     user_counts = [0 for _ in range(len(user_ids))]
-#     for idx, user_idx in enumerate(user_ptrs):
-#         user_embeds[user_idx] += tweet_embeds[idx]
-#         user_counts[user_idx] += 1
-
-#     print("Final averaging")
-#     for i in range(len(user_embeds)):
-#         if user_counts[i] > 0:
-#             user_embeds[i] /= user_counts[i]
-#         else:
-#             user_embeds[i] = torch.zeros(768)
-
-#     tweet_tensor = torch.stack(user_embeds)
-#     torch.save(tweet_tensor, save_path)
-#     print('Finished')
-#     return tweet_tensor
-
 if __name__ == "__main__":
     results_path = 'results/'
     edge_path = 'processed data/edge.csv'
@@ -367,8 +313,8 @@ if __name__ == "__main__":
     uid_to_user_index: dict[float, int] = {x : i for i, x in enumerate(user_index_to_uid)}
     tid_to_tweet_index: dict[float, int] =  {x : i for i, x in enumerate(tweet_index_to_tid)}
 
-    if not os.path.exists("results"):
-        os.mkdir("results")
+    if not os.path.exists(results_path):
+        os.mkdir(results_path)
 
     # Save
     path = os.path.join(results_path, "uid_to_user_index.pkl")
