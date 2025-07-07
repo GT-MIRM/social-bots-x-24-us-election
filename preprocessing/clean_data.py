@@ -3,8 +3,8 @@ import pandas as pd
 import json
 import re
 import datetime
+import ast
 
-rootdir = 'G:/School/Grad/CS 8803 - Modern Internet Reserach/x-24-us-election'
 all_nodes = {}
 all_edges = []
 
@@ -34,6 +34,27 @@ def parse_user_dict(s):
         print(f"Failed to parse: {e}\nID: {s}\n")
         return None
 
+def safe_parse(data):
+    """
+    Parse the column that looks like a list/dict.
+    If it fails, return an empty list.
+    """
+    if pd.isna(data) or data in ("", "[]"):
+        return []
+
+    # If it looks like a JSON string, try parsing it as JSON
+    try:
+        return json.loads(data)
+    except (json.JSONDecodeError, TypeError):
+        pass
+
+    # Otherwise try to evaluate it as a Python literal
+    try:
+        return ast.literal_eval(data)
+    except Exception:
+        # If it fails, return an empty list
+        return []
+
 def create_nodes(df):
     df['user'] = df['user'].apply(parse_user_dict)
     df['user_id_str'] = df['user'].apply(lambda x: x.get('id_str') if isinstance(x, dict) else None)
@@ -56,7 +77,17 @@ def create_nodes(df):
                 "replyCount": row.get('replyCount', 0),
                 "retweetCount": row.get('retweetCount', 0),
                 "likeCount": row.get('likeCount', 0),
-                "quoteCount": row.get('quoteCount', 0)
+                "quoteCount": row.get('quoteCount', 0),
+                "viewCount": safe_parse(row.get("viewCount")),
+                "lang": row.get("lang", ""),
+                "url": row.get("url", ""),
+                "epoch": float(row.get("epoch", 0)),
+                "date": row.get("date", ""),
+                "type": row.get("type", ""),
+                "hashtags": safe_parse(row.get("hashtags")),
+                "mentionedUsers": safe_parse(row.get("mentionedUsers")),
+                "links": safe_parse(row.get("links")),
+                "media": safe_parse(row.get("media")),
             }
             if uid not in all_nodes:
                 all_nodes[uid] = {
@@ -75,7 +106,7 @@ def create_nodes(df):
                     "protected": user_dict.get("protected", False),
                     "description": user_dict.get("rawDescription", ""),
                     "created_at": user_dict.get("created", None),
-                    "posts": [tweet]
+                    "posts": [tweet],
                 }
             else:
                 all_nodes[uid]["posts"].append(tweet)
@@ -139,13 +170,17 @@ def create_edges(df):
     return edges
 
 if __name__ == "__main__":
+    rootdir = 'data/x-24-us-election'
+    node_save_path = "node.json"
+    edge_save_path = "edge.csv"
+
     count = 0
     for subdir, dirs, files in os.walk(rootdir):
         for file in files:
             if file.endswith("csv"):
                 path = os.path.join(subdir, file)
                 print(path)
-                
+
                 df = pd.read_csv(filepath_or_buffer=path, low_memory=False)
                 create_nodes(df)
                 edges = create_edges(df)
@@ -153,14 +188,14 @@ if __name__ == "__main__":
 
                 count += 1
                 if (count % 10 == 0):
-                    pd.concat(all_edges, ignore_index=True).drop_duplicates(subset=['source_id', 'relation', 'target_id']).to_csv("edge.csv", mode='a', index=False, header=(count == 10))
+                    pd.concat(all_edges, ignore_index=True).drop_duplicates(subset=['source_id', 'relation', 'target_id']).to_csv(edge_save_path, mode='a', index=False, header=(count == 10))
                     all_edges = []
                     print("Completed " + str(count) + "/881")
 
 
     print("Saving nodes to json file")
     # Save to node.json
-    with open("node.json", "w") as f:
+    with open(node_save_path, 'w') as f:
         json.dump(list(all_nodes.values()), f, indent=2)
     print("Completed")
 
