@@ -9,3 +9,4 @@ preprocessing/results/each_user_tweets.npy filter=lfs diff=lfs merge=lfs -text
 preprocessing/results/uid_to_user_index.pkl filter=lfs diff=lfs merge=lfs -text
 preprocessing/missing_target_ids.csv filter=lfs diff=lfs merge=lfs -text
 preprocessing/sample-data/september_chunk_30.csv filter=lfs diff=lfs merge=lfs -text
+BotMoE/artifacts/models/*.pth filter=lfs diff=lfs merge=lfs -text
