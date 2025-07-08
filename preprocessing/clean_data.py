@@ -174,6 +174,10 @@ if __name__ == "__main__":
     node_save_path = "node.json"
     edge_save_path = "edge.csv"
 
+    # Count the number of CSV files we will process
+    total_csv = sum(1 for subdir, dirs, files in os.walk(rootdir) for file in files if file.lower().endswith(".csv"))
+    print(f"Processing {total_csv} CSV files...")
+
     count = 0
     for subdir, dirs, files in os.walk(rootdir):
         for file in files:
@@ -187,11 +191,15 @@ if __name__ == "__main__":
                 all_edges.append(edges)
 
                 count += 1
-                if (count % 10 == 0):
+                if (count % 10 == 0): # save every 10 files
                     pd.concat(all_edges, ignore_index=True).drop_duplicates(subset=['source_id', 'relation', 'target_id']).to_csv(edge_save_path, mode='a', index=False, header=(count == 10))
                     all_edges = []
-                    print("Completed " + str(count) + "/881")
+                    print(f"Completed {count}/{total_csv}")
 
+    if all_edges: # if there are any remaining edges to save
+        pd.concat(all_edges, ignore_index=True).drop_duplicates(subset=['source_id','relation','target_id']).to_csv(edge_save_path, mode='a', index=False, header=False)
+        print(f"Added remaining {len(all_edges)} edge(s)")
+    print(f"Saved edges to {edge_save_path}")
 
     print("Saving nodes to json file")
     # Save to node.json
