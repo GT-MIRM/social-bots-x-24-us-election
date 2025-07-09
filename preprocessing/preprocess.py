@@ -235,7 +235,7 @@ def Des_embbeding(path):
         if not os.path.exists(path):
             des_vec=[]
             for k,each in enumerate(tqdm(user_text)):
-                if each is None:
+                if each is None or each == '':
                     des_vec.append(torch.zeros(768))
                 else:
                     feature=torch.Tensor(feature_extract(each))
@@ -265,7 +265,7 @@ def tweets_embedding(path):
                 else:
                     for j in range(len(each_user_tweets[i])):
                         each_tweet=tweet_text[each_user_tweets[i][j]]
-                        if each_tweet is None:
+                        if each_tweet is None or each_tweet == '':
                             total_word_tensor=torch.zeros(768)
                         else:
                             each_tweet_tensor=torch.tensor(feature_extract(each_tweet))
