@@ -340,7 +340,9 @@ if __name__ == "__main__":
 
     user, tweet = create_user_and_tweet(node)
 
-    user_index_to_uid = list(user.id.astype(float))
+    # only keep unique IDs
+    user_index_to_uid = list(user.id.drop_duplicates().astype(float))
+    # user_index_to_uid = list(user.id.astype(float))
     tweet_index_to_tid = list(tweet.id.astype(float))
     uid_to_user_index: dict[float, int] = {x : i for i, x in enumerate(user_index_to_uid)}
     tid_to_tweet_index: dict[float, int] =  {x : i for i, x in enumerate(tweet_index_to_tid)}

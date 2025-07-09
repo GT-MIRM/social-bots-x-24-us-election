@@ -3,16 +3,17 @@ from torch_geometric.loader import NeighborLoader
 from sample_utils import get_train_data, calc_metrics, get_test_data
 from utils import *
 import pandas as pd
+from tqdm import tqdm
 
 
 if __name__ == '__main__':
     logger = set_logger('test.log', exp_name="load&eval", root='artifacts/logs/')
     logger.info("Starting test.py")
 
-    device   = 'cpu'
+    device   = 'cuda'
 
     # Load test model
-    model = torch.load('artifacts/models/AllInOne1_rgcn_rgt_gcn/acc_0.8736_seed_881550609.pth', map_location=device)
+    model = torch.load('./artifacts/models/acc_0.8753_seed_710832196.pth', map_location=device)
     model.eval().to(device)
     logger.info("Model loaded and set to evaluation mode")
 
@@ -30,7 +31,7 @@ if __name__ == '__main__':
     # all_labels, all_preds = [], []
     all_node_ids, all_preds = [], []
     with torch.no_grad():
-        for batch in test_loader:
+        for batch in tqdm(test_loader, desc="Evaluating", unit="batch"):
             # print("Batch size:", batch.batch_size)
             # print("num_property_embedding:", batch.num_property_embedding)
             # print("Any NaNs?", torch.isnan(batch.num_property_embedding).any())
