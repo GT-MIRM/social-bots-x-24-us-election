@@ -3,7 +3,6 @@ import pandas as pd
 import json
 import re
 import datetime
-import ast
 
 all_nodes = {}
 all_edges = []
@@ -34,27 +33,6 @@ def parse_user_dict(s):
         print(f"Failed to parse: {e}\nID: {s}\n")
         return None
 
-def safe_parse(data):
-    """
-    Parse the column that looks like a list/dict.
-    If it fails, return an empty list.
-    """
-    if pd.isna(data) or data in ("", "[]"):
-        return []
-
-    # If it looks like a JSON string, try parsing it as JSON
-    try:
-        return json.loads(data)
-    except (json.JSONDecodeError, TypeError):
-        pass
-
-    # Otherwise try to evaluate it as a Python literal
-    try:
-        return ast.literal_eval(data)
-    except Exception:
-        # If it fails, return an empty list
-        return []
-
 def create_nodes(df):
     df['user'] = df['user'].apply(parse_user_dict)
     df['user_id_str'] = df['user'].apply(lambda x: x.get('id_str') if isinstance(x, dict) else None)
@@ -77,17 +55,7 @@ def create_nodes(df):
                 "replyCount": row.get('replyCount', 0),
                 "retweetCount": row.get('retweetCount', 0),
                 "likeCount": row.get('likeCount', 0),
-                "quoteCount": row.get('quoteCount', 0),
-                "viewCount": safe_parse(row.get("viewCount")),
-                "lang": row.get("lang", ""),
-                "url": row.get("url", ""),
-                "epoch": float(row.get("epoch", 0)),
-                "date": row.get("date", ""),
-                "type": row.get("type", ""),
-                "hashtags": safe_parse(row.get("hashtags")),
-                "mentionedUsers": safe_parse(row.get("mentionedUsers")),
-                "links": safe_parse(row.get("links")),
-                "media": safe_parse(row.get("media")),
+                "quoteCount": row.get('quoteCount', 0)
             }
             if uid not in all_nodes:
                 all_nodes[uid] = {
@@ -106,7 +74,7 @@ def create_nodes(df):
                     "protected": user_dict.get("protected", False),
                     "description": user_dict.get("rawDescription", ""),
                     "created_at": user_dict.get("created", None),
-                    "posts": [tweet],
+                    "posts": [tweet]
                 }
             else:
                 all_nodes[uid]["posts"].append(tweet)
@@ -170,6 +138,7 @@ def create_edges(df):
     return edges
 
 if __name__ == "__main__":
+    ''' Processes x-24-us-election CSV files to create nodes and edges used to generate BotMoE-compatble PyTorch tensors. '''
     rootdir = 'data/x-24-us-election'
     node_save_path = "node.json"
     edge_save_path = "edge.csv"
