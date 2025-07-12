@@ -2,6 +2,7 @@
 from tqdm import tqdm
 #from model import BotGAT
 import json
+import csv
 import torch
 import torch.nn as nn
 from torch_geometric.loader import NeighborLoader
@@ -79,19 +80,42 @@ def get_train_data(dataset_name):
                 num_nodes=des_embedding.shape[0])
 
 def get_test_data(dataset_name):
-    path = f'data/{dataset_name}/processed_data'
+    path = f"/storage/ice1/5/1/yabdelhafeez3/{dataset_name}/processed_data/"
     if not osp.exists(path):
         raise KeyError(f"Path {path} does not exist.")
     with open(f'{path}/uid_to_user_index.pkl', 'rb') as f:
         uid_to_user_index = pickle.load(f)
-    
-    index_to_uid = [None] * len(uid_to_user_index)
+    index_to_uid = [None] * (len(uid_to_user_index) )
+    print(len(uid_to_user_index))
     for uid, idx in uid_to_user_index.items():
+        # restore overwritten value, hacky solution
+        # if idx == 2463794:
+        #     index_to_uid[34417] = uid
         index_to_uid[idx] = uid
 
     user_ids = torch.tensor(index_to_uid, dtype=torch.long)  # or torch.long if they are int IDs
-    des_embedding = torch.load(osp.join(path, 'des_tensor.pt'))
-    tweet_embedding = torch.load(osp.join(path, 'tweets_tensor.pt'))
+    
+    # des_embedding = torch.load(osp.join(path, 'des_tensor.pt'), map_location='cuda')
+    # print(des_embedding.device)
+    # print("des_emb nans", torch.isnan(des_embedding).sum())
+    des_embedding = torch.load(osp.join(path, 'des_tensor.pt'), map_location='cpu')
+
+    # Check for NaNs on CPU
+    print("NaNs on CPU load:", torch.isnan(des_embedding).sum())
+
+    # Move tensor to CUDA device explicitly
+    des_embedding = des_embedding.to('cuda:0')
+
+    # Verify device and NaNs after moving to CUDA
+    print("Device after moving to CUDA:", des_embedding.device)
+    print("NaNs after moving to CUDA:", torch.isnan(des_embedding).sum())
+    # replace nans with 0, another hacky solution
+    # des_embedding = torch.nan_to_num(des_embedding, nan=0.0, posinf=0.0, neginf=0.0)
+    tweet_embedding = torch.load(osp.join(path, 'tweets_tensor.pt'), map_location='cuda')
+    print(des_embedding.device)
+    print("tweet_emb nans", torch.isnan(tweet_embedding).sum())
+    # replace nans with 0, another hacky solution
+    # tweet_embedding = torch.nan_to_num(tweet_embedding, nan=0.0, posinf=0.0, neginf=0.0)
     num_property_embedding = torch.load(osp.join(path, 'num_properties_tensor.pt'))
     cat_property_embedding = torch.load(osp.join(path, 'cat_properties_tensor.pt'))
     edge_type = torch.load(osp.join(path, 'edge_type.pt'))

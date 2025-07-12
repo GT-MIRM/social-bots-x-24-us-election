@@ -946,20 +946,35 @@ class BotGCN_fmoe(nn.Module):
         self.moe=MoE(embedding_dimension,output_size,expert_size,embedding_dimension,model=MLP,k=k)
         
         
-    def forward(self,des,tweet,num_prop,cat_prop,edge_index,edge_type):
+    def forward(self,des,tweet,num_prop,cat_prop,edge_index,edge_type, batch_size):
 
+        print("des NaNs:", torch.isnan(des).any().item())
+        print("tweet NaNs:", torch.isnan(tweet).any().item())
+        print("num_prop NaNs:", torch.isnan(num_prop).any().item())
+        print("cat_prop NaNs:", torch.isnan(cat_prop).any().item())
+        print("des min/max:", des.min().item(), des.max().item())
+        print("tweet min/max:", tweet.min().item(), tweet.max().item())
+        print("num_prop min/max:", num_prop.min().item(), num_prop.max().item())
+        print("cat_prop min/max:", cat_prop.min().item(), cat_prop.max().item())
         d=self.linear_relu_des(des)
         t=self.linear_relu_tweet(tweet)
         n=self.linear_relu_num_prop(num_prop)
         c=self.linear_relu_cat_prop(cat_prop)
-
+        # print("d min/max:", d.min().item(), d.max().item())
+        # print("t min/max:", t.min().item(), t.max().item())
+        # print("n min/max:", n.min().item(), n.max().item())
+        # print("c min/max:", c.min().item(), c.max().item())
             
         x=torch.cat((d,t,n,c),dim=1)
+        # print("x norm:", x.norm(p=2, dim=1).mean().item())
+        # print("x has NaNs:", torch.isnan(x).any().item())
+
         
         x=self.linear_relu_input(x)
         x=self.gcn1(x,edge_index)
         x=F.dropout(x,p=self.dropout,training=self.training)
         x=self.gcn2(x,edge_index)
+        x = x[:batch_size]
         #residual connection
         #x+=torch.cat((d,t,n,c),dim=1)
         x=self.moe(x)

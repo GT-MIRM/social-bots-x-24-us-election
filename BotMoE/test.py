@@ -13,12 +13,13 @@ if __name__ == '__main__':
     device   = 'cuda'
 
     # Load test model
-    model = torch.load('./artifacts/models/acc_0.8753_seed_710832196.pth', map_location=device)
+    model = torch.load('./artifacts/models/acc_0.8736_seed_556100228.pth', map_location=device)
     model.eval().to(device)
+
     logger.info("Model loaded and set to evaluation mode")
 
     # Load data and build test loader
-    data = get_test_data('US-24')
+    data = get_test_data('US-24-full')
     test_loader = NeighborLoader(
         data,
         num_neighbors=[256] * 2,
@@ -55,7 +56,8 @@ if __name__ == '__main__':
                 batch.cat_property_embedding,
                 batch.num_for_h,
                 batch.edge_index,
-                batch.edge_type
+                batch.edge_type,
+                batch_size=batch.batch_size
             )
             n = batch.batch_size  # target nodes only
             preds = out[:n]

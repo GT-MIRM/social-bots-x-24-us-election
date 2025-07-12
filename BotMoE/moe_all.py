@@ -260,6 +260,10 @@ class MoE(nn.Module):
         top_k_indices = top_indices[:, :self.k]
         top_k_gates = self.softmax(top_k_logits)
 
+        # eps = 1e-8
+        # top_k_gates = top_k_gates + eps
+        # top_k_gates = top_k_gates / top_k_gates.sum(dim=1, keepdim=True)  # re-normalize
+
         zeros = torch.zeros_like(logits, requires_grad=True)
         gates = zeros.scatter(1, top_k_indices, top_k_gates)
 
@@ -284,8 +288,15 @@ class MoE(nn.Module):
         # calculate importance loss
         importance = gates.sum(0)
         #
+        # print("=== MoE FORWARD ===")
+        # print("x shape:", x.shape)
+        # print("x norm:", x.norm(p=2, dim=1).mean().item())
         loss = self.cv_squared(importance) + self.cv_squared(load)
         loss *= loss_coef
+        # print("=== DEBUG GATES ===")
+        # print("gates.shape:", gates.shape)
+        # print("num nonzero per row:", (gates>0).sum(1))
+        # print("any zero rows:", ((gates>0).sum(1)==0).any())
 
         dispatcher = SparseDispatcher(self.num_experts, gates)
         expert_inputs = dispatcher.dispatch(x)
@@ -440,6 +451,10 @@ class MoE_share_gate(nn.Module):
         top_k_logits = top_logits[:, :self.k]
         top_k_indices = top_indices[:, :self.k]
         top_k_gates = self.softmax(top_k_logits)
+
+        eps = 1e-8
+        top_k_gates = top_k_gates + eps
+        top_k_gates = top_k_gates / top_k_gates.sum(dim=1, keepdim=True)  # renormalize
 
         zeros = torch.zeros_like(logits, requires_grad=True)
         gates = zeros.scatter(1, top_k_indices, top_k_gates)
