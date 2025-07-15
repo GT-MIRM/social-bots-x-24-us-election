@@ -4,7 +4,6 @@ from collections import Counter
 from tqdm import tqdm
 import json
 import csv
-import matplotlib.pyplot as plt
 import graphistry
 
 key_id = "6P80X35R9Z"
