@@ -5,9 +5,13 @@ from tqdm import tqdm
 import json
 import csv
 import graphistry
+import os
+from dotenv import load_dotenv
 
-key_id = "6P80X35R9Z"
-secret_key = "9S8EY8ZET8ITESYO"
+
+load_dotenv()
+key_id = os.getenv("KEY_ID")
+secret_key = os.getenv("SECRET_KEY")
 
 results = {}
 
