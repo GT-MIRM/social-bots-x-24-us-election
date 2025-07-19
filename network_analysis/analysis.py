@@ -4,11 +4,16 @@ from collections import Counter
 from tqdm import tqdm
 import json
 import csv
-import matplotlib.pyplot as plt
 import graphistry
+import os
+from dotenv import load_dotenv
 
-key_id = ""
-secret_key = ""
+
+load_dotenv()
+key_id = os.getenv("KEY_ID")
+secret_key = os.getenv("SECRET_KEY")
+
+results = {}
 
 def setup_graph():
     print("Loading labels...")
@@ -36,16 +41,40 @@ def setup_graph():
 
     return G
 
-def calculate_page_rank(G):
+def get_human_nodes():
+    humans = [n for n in G.nodes if G.nodes[n].get("label") == "human"]
+    print(f"Total humans: {len(humans)}")
+    results["num_humans"] = len(humans)
+    return humans
+
+def get_bot_nodes():
+    bots = [n for n in G.nodes if G.nodes[n].get("label") == "bot"]
+    print(f"Total bots: {len(bots)}")
+    results["num_bots"] = len(bots)
+    return bots
+
+def calculate_page_rank():
     print("Calculating PageRank...")
     pagerank = nx.pagerank(G)
     nx.set_node_attributes(G, pagerank, name="pagerank")
     print("PageRank calculation complete.")
 
-    bots = [n for n in G.nodes if G.nodes[n].get("label") == "bot"]
-    print(f"Total bots: {len(bots)}")
     top_bots = sorted(bots, key=lambda n: G.nodes[n].get("pagerank", 0), reverse=True)[:100]
+    results["top_bots"] = top_bots
 
+    print("Calculating average PageRank for bots and humans...")
+    bot_pageranks = [pagerank[n] for n in bots]
+    human_pageranks = [pagerank[n] for n in humans]
+
+    avg_bot = sum(bot_pageranks) / len(bot_pageranks) if bot_pageranks else 0
+    avg_human = sum(human_pageranks) / len(human_pageranks) if human_pageranks else 0
+    print(f"Average bot PageRank: {avg_bot}")
+    print(f"Average human PageRank: {avg_human}")
+
+    results["avg_bot_pagerank"] = avg_bot
+    results["avg_human_pagerank"] = avg_human
+
+def bot_analysis():
     print("Finding bot to human interactions...")
     bot_targets = []
     bot_human_edges = []
@@ -64,7 +93,7 @@ def calculate_page_rank(G):
         if source_counts[source] > 5
     ]
 
-    create_graphistry_graph(filtered_bot_edges)
+    create_graphistry_graph(bot_human_edges)
 
     csv_filename = "bot_to_human_interactions_multiple.csv"
     with open(csv_filename, mode="w", newline="", encoding="utf-8") as f:
@@ -77,28 +106,8 @@ def calculate_page_rank(G):
     target_counts = Counter(bot_targets)
     most_targeted_humans = target_counts.most_common(10)
     print(f"Most targeted humans: {most_targeted_humans}")
+    results["most_targeted_humans"] = most_targeted_humans
 
-    print("Calculating average PageRank for bots and humans...")
-    bot_pageranks = [pagerank[n] for n in bots]
-    humans = [n for n in G.nodes if G.nodes[n].get("label") == "human"]
-    print(f"Total humans: {len(humans)}")
-    human_pageranks = [pagerank[n] for n in humans]
-
-    avg_bot = sum(bot_pageranks) / len(bot_pageranks) if bot_pageranks else 0
-    print(f"Average bot PageRank: {avg_bot}")
-
-    avg_human = sum(human_pageranks) / len(human_pageranks) if human_pageranks else 0
-    print(f"Average human PageRank: {avg_human}")
-
-    results = {
-        "num_bots": len(bots),
-        "num_humans": len(humans),
-        "top_bots": top_bots,
-        "most_targeted_humans": most_targeted_humans,
-        "avg_bot_pagerank": avg_bot,
-        "avg_human_pagerank": avg_human
-    }
-    return results
 
 def create_graphistry_graph(filtered_bot_edges): 
     df_edges = pd.DataFrame(filtered_bot_edges, columns=['source', 'target'])
@@ -129,7 +138,11 @@ def create_graphistry_graph(filtered_bot_edges):
 if __name__ == "__main__":
     
     G = setup_graph()
-    results = calculate_page_rank(G)
+    bots = get_bot_nodes()
+    humans = get_human_nodes()
+    
+    calculate_page_rank()
+    bot_analysis()
 
     with open("results.json", "w") as f:
         json.dump(results, f, indent=2)
