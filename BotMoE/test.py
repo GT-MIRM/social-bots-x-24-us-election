@@ -13,13 +13,13 @@ if __name__ == '__main__':
     device   = 'cuda'
 
     # Load test model
-    model = torch.load('./artifacts/models/acc_0.8736_seed_556100228.pth', map_location=device)
+    model = torch.load('/home/hice1/yabdelhafeez3/Social-Bots/BotMoE/artifacts/models/acc_0.8736_seed_556100228.pth', map_location=device)
     model.eval().to(device)
 
     logger.info("Model loaded and set to evaluation mode")
 
     # Load data and build test loader
-    data = get_test_data('US-24-full')
+    data = get_test_data('US-24-a100')
     test_loader = NeighborLoader(
         data,
         num_neighbors=[256] * 2,
@@ -28,27 +28,17 @@ if __name__ == '__main__':
     )
     logger.info(f"Test loader creted (|test set|={len(data.test_idx)})")
 
-    # Run evaluation
-    # all_labels, all_preds = [], []
-    all_node_ids, all_preds = [], []
+    # Run inference
+    all_preds_list = []
+    all_user_ids_list = []
+    user_ids = torch.load("user_ids.pt")
+
     with torch.no_grad():
         for batch in tqdm(test_loader, desc="Evaluating", unit="batch"):
-            # print("Batch size:", batch.batch_size)
-            # print("num_property_embedding:", batch.num_property_embedding)
-            # print("Any NaNs?", torch.isnan(batch.num_property_embedding).any())
-            # print("Min:", batch.num_property_embedding.min(), "Max:", batch.num_property_embedding.max())
-
-            # print("cat_property_embedding:", batch.cat_property_embedding)
-            # print("Any NaNs?", torch.isnan(batch.cat_property_embedding).any())
-            # print("Min:", batch.cat_property_embedding.min(), "Max:", batch.cat_property_embedding.max())
-
-            # print("num_for_h:", batch.num_for_h)
-            # print("Any NaNs?", torch.isnan(batch.num_for_h).any())
-            # print("Min:", batch.num_for_h.min(), "Max:", batch.num_for_h.max())
-
             batch = batch.to(device)
             batch.num_property_embedding = torch.nan_to_num(batch.num_property_embedding, nan=0.0)
             batch.num_for_h = torch.nan_to_num(batch.num_for_h, nan=0.0)
+
             out, _ = model(
                 batch.des_embedding,
                 batch.tweet_embedding,
@@ -57,26 +47,31 @@ if __name__ == '__main__':
                 batch.num_for_h,
                 batch.edge_index,
                 batch.edge_type,
-                batch_size=batch.batch_size
+                slice_limit= None
             )
-            n = batch.batch_size  # target nodes only
-            preds = out[:n]
-            node_ids = batch.user_id[:n]  # global node indices
 
-            all_preds.append(preds.cpu())
-            all_node_ids.append(node_ids.cpu())
-            n = batch.batch_size
-            # all_preds.append(out[:n])
-            # all_labels.append(batch.y[:n])
-    logger.info("Evaluation complete")
 
-    # y, pred = torch.cat(all_labels), torch.cat(all_preds)
-    # metrics, summary = calc_metrics(y, pred)
-    # logger.info("Test results:" + summary)
-    # print("Test results:" + summary)
-    pred = torch.cat(all_preds)
+
+            all_node_global_ids = batch.test_idx           #(targets + neighbors)
+            seed_node_global_ids = batch.input_id          # seed nodes only (batch size)
+
+            #actual user IDs corresponding to all nodes in batch
+            batch_node_user_ids = user_ids[all_node_global_ids]
+
+            #mask: True for nodes in batch_node_user_ids that are seed nodes
+            mask = torch.isin(batch_node_user_ids, user_ids[seed_node_global_ids])
+
+            #select predictions for seed nodes only using mask
+            seed_node_preds = out[mask]
+            seed_node_user_ids = batch_node_user_ids[mask]
+
+            all_preds_list.append(seed_node_preds.cpu())
+            all_user_ids_list.append(seed_node_user_ids.cpu())
+        logger.info("Evaluation complete")
+
+    pred = torch.cat(all_preds_list)
     pred_np = pred.cpu().numpy()
-    node_ids = torch.cat(all_node_ids)
+    node_ids = torch.cat(all_user_ids_list)
     probs = torch.nn.functional.softmax(pred, dim=1)
 
     logits_np = pred.cpu().numpy().tolist()

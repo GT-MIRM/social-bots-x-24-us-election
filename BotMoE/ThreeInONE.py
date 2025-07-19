@@ -576,52 +576,17 @@ class AllInOne1_rgcn_rgt_gcn(nn.Module):
         self.bn2=nn.BatchNorm1d(output_size*5+6*6)
       
     
-    def forward(self,des_tensor,tweets_tensor,num_prop,category_prop,num_for_h,edge_index,edge_type, batch_size):
+    def forward(self,des_tensor,tweets_tensor,num_prop,category_prop,num_for_h,edge_index,edge_type, slice_limit=11826):
         des_tensor,tweets_tensor,num_prop,category_prop,num_for_h=self.align(des_tensor,tweets_tensor,num_prop,category_prop,num_for_h)
-        B = batch_size
-        gcn_out,exp_loss1=self.gcn_moe(des_tensor,tweets_tensor,num_prop,category_prop,edge_index,edge_type, batch_size=B)
-        gcn_out=gcn_out[:B]
+        gcn_out,exp_loss1=self.gcn_moe(des_tensor,tweets_tensor,num_prop,category_prop,edge_index,edge_type)
+        gcn_out=gcn_out[:slice_limit]
         rgcn_out,exp_loss2=self.rgcn_moe(des_tensor,tweets_tensor,num_prop,category_prop,edge_index,edge_type)
-        rgcn_out=rgcn_out[:B]
+        rgcn_out=rgcn_out[:slice_limit]
         rgt_out,exp_loss3=self.rgt_moe(des_tensor,tweets_tensor,num_prop,category_prop,edge_index,edge_type)
-        rgt_out=rgt_out[:B]
+        rgt_out=rgt_out[:slice_limit]
         text_out,exp_loss4=self.text_moe.forward_roberta(tweets_tensor,des_tensor)
-        text_out=text_out[:B]
-        # gcn_out, exp_loss1 = self.gcn_moe(des_tensor, tweets_tensor, num_prop, category_prop, edge_index, edge_type, batch_size=B)
-        # print("gcn_out has NaNs?", torch.isnan(gcn_out).any().item())
-
-        # rgcn_out, exp_loss2 = self.rgcn_moe(des_tensor, tweets_tensor, num_prop, category_prop, edge_index, edge_type)
-        # print("rgcn_out has NaNs?", torch.isnan(rgcn_out).any().item())
-
-        # rgt_out, exp_loss3 = self.rgt_moe(des_tensor, tweets_tensor, num_prop, category_prop, edge_index, edge_type)
-        # print("rgt_out has NaNs?", torch.isnan(rgt_out).any().item())
-
-        # text_out, exp_loss4 = self.text_moe.forward_roberta(tweets_tensor, des_tensor)
-        # print("text_out has NaNs?", torch.isnan(text_out).any().item())
-
-        # cat_out, exp_loss5 = self.cat_moe(num_for_h[:B], category_prop[:B])
-        # print("cat_out has NaNs?", torch.isnan(cat_out).any().item())
-
-        # cat_out,exp_loss5=self.cat_moe(num_for_h,category_prop[:B])
-        # B = des_tensor.size(0)
-
-        # cat_out, exp_loss5 = self.cat_moe(num_for_h, category_prop)
-        # cat_out = cat_out[:B] 
-        # outputs=[gcn_out,rgcn_out,rgt_out,text_out,cat_out]
-        # exp_loss=exp_loss1+exp_loss2+exp_loss3+exp_loss4+exp_loss5
-        
-        # out_tensor=torch.stack(outputs,dim=1)
-        # out_tensor=self.bn1(out_tensor.permute(0,2,1)).permute(0,2,1)
-        # y=self.dropout(out_tensor)
-        # y,attention=self.fusion(out_tensor)
-        # attention=self.fixed_pooling(attention)
-        
-        # y=torch.cat([y.reshape(len(y),self.output_size*5),attention.reshape(len(attention),-1)],dim=1)
-        # y=self.bn2(y)
-        # y=self.mlp_classifier(y)
-        # return y,exp_loss
-        cat_out, exp_loss5 = self.cat_moe(num_for_h[:B], category_prop[:B])
-        cat_out = cat_out[:B]  # defensive: keeps shape correct
+        text_out=text_out[:slice_limit]
+        cat_out, exp_loss5 = self.cat_moe(num_for_h, category_prop[:slice_limit])
 
         outputs = [gcn_out, rgcn_out, rgt_out, text_out, cat_out]
         exp_loss = exp_loss1 + exp_loss2 + exp_loss3 + exp_loss4 + exp_loss5
