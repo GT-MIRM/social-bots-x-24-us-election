@@ -17,93 +17,93 @@ device_id = 0 if torch.cuda.is_available() else -1
 feature_extract=pipeline('feature-extraction',model='roberta-base',tokenizer='roberta-base',device=device_id,padding=True, truncation=True,max_length=50, add_special_tokens = True)
 
 def Des_embbeding():
-        print('Running feature1 embedding')
-        path="./processed_data/des_tensor.pt"
-        if not os.path.exists(path):
-            des_vec=[]
-            for k,each in enumerate(tqdm(user_text)):
-                if each is None:
-                    des_vec.append(torch.zeros(768))
-                else:
-                    feature=torch.Tensor(feature_extract(each))
-                    for (i,tensor) in enumerate(feature[0]):
-                        if i==0:
-                            feature_tensor=tensor
-                        else:
-                            feature_tensor+=tensor
-                    feature_tensor/=feature.shape[1]
-                    des_vec.append(feature_tensor)
-                    
-            des_tensor=torch.stack(des_vec,0)
-            torch.save(des_tensor,path)
-        else:
-            des_tensor=torch.load(path)
-        print('Finished')
-        return des_tensor
+        print('Running des_embedding...')
 
+        tensor_path = "./processed_data/des_tensor.pt"
+        if os.path.exists(tensor_path):
+            print(f"{tensor_path} already exists. Skipping embedding.")
+            return
 
-CHK_DATA = "./processed_data/tweets_partial.pt"
-CHK_STATE = "./processed_data/tweets_state.json"
+        des_embeds = []
+        for desc in tqdm(user_text):
+            if desc is None or desc == '':
+                des_embeds.append(torch.zeros(768, dtype=torch.float32))
+            else:
+                with torch.no_grad():
+                    output = feature_extract(desc)
+                    hidden_states = torch.tensor(output[0], dtype=torch.float32)
+                    emb = hidden_states.mean(dim=0)
+                    des_embeds.append(emb)
 
-def tweets_embedding(resume=True, checkpoint_every=1000):
+        des_tensor=torch.stack(des_embeds,0)
+        torch.save(des_tensor, tensor_path)
+        print('Completed des_embedding. Saved des_tensor.pt')
+
+def tweets_embedding(resume=True, checkpoint_every=20000):
     """
     Incrementally builds tweets_tensor.pt.
     Parameters:
     - resume: If True, resumes from the last checkpoint.
     - checkpoint_every: Saves progress every N users.
     """
-    print("tweets_embedding...")
+    chk_data = "./processed_data/tweets_partial.pt"
+    chk_state = "./processed_data/tweets_state.json"
 
-    if resume and os.path.exists(CHK_STATE):
-        with open(CHK_STATE) as f:
-            state = json.load(f)
-        start_idx = state["start_idx"]
-        tweets_list = torch.load(CHK_DATA)
-        print(f"Resuming at index {start_idx} (have {len(tweets_list)} users)")
+    print("tweets_embedding...")
+    tensor_path = "./processed_data/tweets_tensor.pt"
+    if os.path.exists(tensor_path):
+        print(f"tweets_tensor.pt already exists at {tensor_path}. Skipping embedding.")
+        return
+
+    if resume and os.path.exists(chk_state) and os.path.exists(chk_data):
+        with open(chk_state) as f:
+            start_idx = json.load(f)["start_idx"]
+        # Load as tensor, then convert to list
+        user_tweet_embeddings = list(torch.load(chk_data).unbind(0))
+        print(f"Resuming at index {start_idx} (have {len(user_tweet_embeddings)} users)")
     else:
         start_idx = 0
-        tweets_list = []
+        user_tweet_embeddings = []
         print("Starting from scratch")
 
     for i in tqdm(range(start_idx, len(each_user_tweets))):
-        if len(each_user_tweets[i]) == 0:
-            total_each_person_tweets = torch.zeros(768)
+        tweet_ids = each_user_tweets[i]
+        if not tweet_ids:
+            user_tweet_emb = torch.zeros(768, dtype=torch.float32)
         else:
-            for j in range(len(each_user_tweets[i])):
-                each_tweet = tweet_text[each_user_tweets[i][j]]
-                if each_tweet is None:
-                    total_word_tensor = torch.zeros(768)
-                else:
-                    each_tweet_tensor = torch.tensor(feature_extract(each_tweet))
-                    for k,each_word_tensor in enumerate(each_tweet_tensor[0]):
-                        if k==0:
-                            total_word_tensor=each_word_tensor
-                        else:
-                            total_word_tensor+=each_word_tensor
-                    total_word_tensor/=each_tweet_tensor.shape[1]
-                if j == 0:
-                    total_each_person_tweets = total_word_tensor
-                elif j == 20:
+            user_tweet_emb = torch.zeros(768, dtype=torch.float32)
+            count = 0
+            for j, tid in enumerate(tweet_ids):
+                if j == 20:
                     break
+                text = tweet_text[tid]
+                if not text:
+                    emb = torch.zeros(768, dtype=torch.float32)
                 else:
-                    total_each_person_tweets += total_word_tensor
-            total_each_person_tweets /= 20 if j == 20 else len(each_user_tweets[i])
+                    with torch.no_grad():
+                        output = feature_extract(text)
+                        hidden_states = torch.tensor(output[0], dtype=torch.float32)
+                        emb = hidden_states.mean(dim=0)
+                user_tweet_emb += emb
+                count += 1
+            user_tweet_emb /= count
 
-        tweets_list.append(total_each_person_tweets)
+        user_tweet_embeddings.append(user_tweet_emb)
 
         if (i + 1) % checkpoint_every == 0:
-            torch.save(tweets_list, CHK_DATA)
-            with open(CHK_STATE, "w") as f:
+            # Save checkpoint as stacked tensor. File size will grow too large if you save as list.
+            torch.save(torch.stack(user_tweet_embeddings), chk_data)
+            with open(chk_state, "w") as f:
                 json.dump({"start_idx": i + 1}, f)
             print(f"Checkpointed at index {i+1}")
 
-    full_tensor = torch.stack(tweets_list)
-    torch.save(full_tensor, "./processed_data/tweets_tensor.pt")
+    full_tensor = torch.stack(user_tweet_embeddings, dim=0)
+    torch.save(full_tensor, tensor_path)
 
-    if os.path.exists(CHK_DATA):
-        os.remove(pathlib.Path(CHK_DATA).resolve())
-    if os.path.exists(CHK_STATE):
-        os.remove(pathlib.Path(CHK_STATE).resolve())
+    if os.path.exists(chk_data):
+        os.remove(pathlib.Path(chk_data).resolve())
+    if os.path.exists(chk_state):
+        os.remove(pathlib.Path(chk_state).resolve())
 
     print("Finished. Saved tweets_tensor.pt")
 
