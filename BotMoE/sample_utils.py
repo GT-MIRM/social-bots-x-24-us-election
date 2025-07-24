@@ -84,43 +84,40 @@ def get_test_data(dataset_name):
         raise KeyError(f"Path {path} does not exist.")
     with open(f'{path}/uid_to_user_index.pkl', 'rb') as f:
         uid_to_user_index = pickle.load(f)
-    index_to_uid = [None] * (len(uid_to_user_index) )
-    print(len(uid_to_user_index))
-    for uid, idx in uid_to_user_index.items():
-        # restore overwritten value, hacky solution
-        # if idx == 2463794:
-        #     index_to_uid[34417] = uid
-        index_to_uid[idx] = uid
 
-    user_ids = torch.tensor(index_to_uid, dtype=torch.long)  # or torch.long if they are int IDs
-    torch.save(user_ids, "user_ids.pt")
+    max_idx = max(uid_to_user_index.values())
+    index_to_uid = [None] * (max_idx + 1)
+
+    for uid, idx in uid_to_user_index.items():
+        index_to_uid[idx] = uid
+    
+
+    with open('user_ids.pkl', 'wb') as f:
+        pickle.dump(index_to_uid, f)
+
     des_embedding = torch.load(osp.join(path, 'des_tensor.pt'))
 
     
     tweet_embedding = torch.load(osp.join(path, 'tweets_tensor.pt'))
     
-    # print(des_embedding.device)
     print("tweet_emb nans", torch.isnan(tweet_embedding).sum())
     num_property_embedding = torch.load(osp.join(path, 'num_properties_tensor.pt'))
     cat_property_embedding = torch.load(osp.join(path, 'cat_properties_tensor.pt'))
 
     edge_type = torch.load(osp.join(path, 'edge_type.pt'))
     edge_index = torch.load(osp.join(path, 'edge_index.pt'))
-    # solve duplicate ids issue by dropping duplicate user row in tensors where it exists
-    drop_idx = 2646599
-    mask = torch.arange(tweet_embedding.size(0)) != drop_idx
-    print
-
-    tweet_embedding = tweet_embedding[mask]
-    des_embedding = des_embedding[mask]
-    num_property_embedding = num_property_embedding[mask]
-    cat_property_embedding = cat_property_embedding[mask]
+    print("edge type", edge_type.shape)
+    print("edge idx", edge_index.shape)
+    print("num_property_embedding", num_property_embedding.shape)
+    print("cat_property_embedding", cat_property_embedding.shape)
+    print("tweet_embedding", tweet_embedding.shape)
+    print("des_embedding", des_embedding.shape)
 
     num_for_h = num_property_embedding
 
     labels = torch.full((des_embedding.shape[0],), -1, dtype=torch.long)
     test_idx = torch.arange(0, des_embedding.shape[0])
-
+    
     return Data(
         edge_index=edge_index,
         edge_type=edge_type,
@@ -132,7 +129,7 @@ def get_test_data(dataset_name):
         cat_property_embedding=cat_property_embedding,
         test_idx=test_idx,
         num_nodes=des_embedding.shape[0],
-        user_id=user_ids
+        # user_id=user_ids
     )
 
 

@@ -4,6 +4,7 @@ from sample_utils import get_train_data, calc_metrics, get_test_data
 from utils import *
 import pandas as pd
 from tqdm import tqdm
+import pickle
 
 
 if __name__ == '__main__':
@@ -13,13 +14,16 @@ if __name__ == '__main__':
     device   = 'cuda'
 
     # Load test model
-    model = torch.load('/home/hice1/yabdelhafeez3/Social-Bots/BotMoE/artifacts/models/acc_0.8736_seed_556100228.pth', map_location=device)
+    model_path = '/home/hice1/yabdelhafeez3/scratch/cu116/acc_0.8748_seed_800893797.pth'
+    model = torch.load(model_path, map_location=device)
     model.eval().to(device)
+    model_name = model_path.split("/")[-1]
+    print("testing model: ", model_name)
 
     logger.info("Model loaded and set to evaluation mode")
 
     # Load data and build test loader
-    data = get_test_data('US-24-a100')
+    data = get_test_data('US-24-revised_id_conversion')
     test_loader = NeighborLoader(
         data,
         num_neighbors=[256] * 2,
@@ -31,7 +35,9 @@ if __name__ == '__main__':
     # Run inference
     all_preds_list = []
     all_user_ids_list = []
-    user_ids = torch.load("user_ids.pt")
+    with open('user_ids.pkl', 'rb') as f:
+        user_ids = pickle.load(f)
+    user_ids_np = np.array(user_ids, dtype=str)
 
     with torch.no_grad():
         for batch in tqdm(test_loader, desc="Evaluating", unit="batch"):
@@ -56,27 +62,28 @@ if __name__ == '__main__':
             seed_node_global_ids = batch.input_id          # seed nodes only (batch size)
 
             #actual user IDs corresponding to all nodes in batch
-            batch_node_user_ids = user_ids[all_node_global_ids]
+            batch_node_user_ids = user_ids_np[all_node_global_ids.cpu().numpy()]
+            seed_node_user_ids = user_ids_np[seed_node_global_ids.cpu().numpy()]
 
             #mask: True for nodes in batch_node_user_ids that are seed nodes
-            mask = torch.isin(batch_node_user_ids, user_ids[seed_node_global_ids])
+            mask = np.isin(batch_node_user_ids, seed_node_user_ids)
 
             #select predictions for seed nodes only using mask
             seed_node_preds = out[mask]
             seed_node_user_ids = batch_node_user_ids[mask]
 
-            all_preds_list.append(seed_node_preds.cpu())
-            all_user_ids_list.append(seed_node_user_ids.cpu())
+            all_preds_list.append(seed_node_preds)
+            all_user_ids_list.append(seed_node_user_ids)
         logger.info("Evaluation complete")
 
     pred = torch.cat(all_preds_list)
     pred_np = pred.cpu().numpy()
-    node_ids = torch.cat(all_user_ids_list)
     probs = torch.nn.functional.softmax(pred, dim=1)
+    node_ids_np = np.concatenate(all_user_ids_list)
+
 
     logits_np = pred.cpu().numpy().tolist()
     probs_np = probs.cpu().numpy().tolist()
-    node_ids_np = node_ids.cpu().numpy()
 
     predictions = pred_np.argmax(axis=1)
 
@@ -87,6 +94,6 @@ if __name__ == '__main__':
         'probabilities': probs_np
     })
 
-    df.to_csv('artifacts/predictions/test_predictions.csv', index=False)
-    logger.info("Predictions saved to artifacts/predictions/test_predictions.csv")
-    print("Predictions saved to artifacts/predictions/test_predictions.csv")
+    df.to_csv(f'artifacts/predictions/predictions_{model_name}.csv', index=False)
+    logger.info(f"Predictions saved to artifacts/predictions/predictions_{model_name}.csv")
+    print(f"Predictions saved to artifacts/predictions/predictions_{model_name}.csv")

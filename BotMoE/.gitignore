@@ -28,3 +28,4 @@ backup/
 data/TwiBot-20/processed_data/*.pt
 
 .DS_Store
+BotMoE/user_ids.pkl
