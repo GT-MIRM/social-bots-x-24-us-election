@@ -5,6 +5,7 @@
 import torch
 import numpy as np
 import pandas as pd
+from decimal import Decimal
 from tqdm import tqdm
 from datetime import datetime as dt
 from transformers import pipeline
@@ -213,9 +214,14 @@ def get_each_user_tweets(edge, results_path):
     dst = [x for x in dst if pd.notna(x) and x in tid_to_tweet_index]
     dst = list(map(lambda x: tid_to_tweet_index[x], dst))
 
-    edge = edge[edge['target_id'].isin(tid_to_tweet_index)].copy()
+    # Keep only edges where both source and target IDs exist in their respective dictionaries
+    edge = edge[
+        edge['target_id'].isin(tid_to_tweet_index) &
+        edge['source_id'].isin(uid_to_user_index)
+    ].copy()
+
     edge['target_id'] = edge['target_id'].map(tid_to_tweet_index)
-    edge['source_id']=list(map(lambda x:uid_to_user_index[x],edge['source_id'].values))
+    edge['source_id'] = edge['source_id'].map(uid_to_user_index)
 
 
     dict={i:[] for i in range(len(user))}
@@ -322,6 +328,13 @@ def tweets_embedding(path, resume=True, checkpoint_every=20000):
 
     print("Finished. Saved tweets_tensor.pt")
 
+def sci_to_str(x):
+    """ Convert scientific notation strings to string representation of integers. """
+    if pd.isna(x):
+        return None
+    # Parse the "e+18" string
+    return str(int(Decimal(x)))
+
 if __name__ == "__main__":
     results_path = 'results/'
     edge_path = 'processed_data/edge.csv'
@@ -330,16 +343,15 @@ if __name__ == "__main__":
     print('loading raw data')
     node=pd.read_json(node_path)
     edge=pd.read_csv(edge_path, dtype={'source_id': str, 'target_id': str})
-    edge['source_id'] = edge['source_id'].astype(dtype=float)
-    edge['target_id'] = edge['target_id'].astype(float)
+    edge["source_id"] = edge["source_id"].apply(sci_to_str)
+    edge["target_id"] = edge["target_id"].apply(sci_to_str)
 
     user, tweet = create_user_and_tweet(node)
 
-    # only keep unique IDs
-    user_index_to_uid = list(user.id.drop_duplicates().astype(float))
-    tweet_index_to_tid = list(tweet.id.astype(float))
-    uid_to_user_index: dict[float, int] = {x : i for i, x in enumerate(user_index_to_uid)}
-    tid_to_tweet_index: dict[float, int] =  {x : i for i, x in enumerate(tweet_index_to_tid)}
+    user_index_to_uid = user['id'].astype(str).apply(sci_to_str).tolist()
+    tweet_index_to_tid = tweet['id'].astype(str).apply(sci_to_str).tolist()
+    uid_to_user_index: dict[str, int] = {x : i for i, x in enumerate(user_index_to_uid)}
+    tid_to_tweet_index: dict[str, int] =  {x : i for i, x in enumerate(tweet_index_to_tid)}
 
     if not os.path.exists("results"):
         os.mkdir("results")
