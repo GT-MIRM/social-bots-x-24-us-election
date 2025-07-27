@@ -161,7 +161,7 @@ ax.plot(
 )
 
 ax.set_title("Tweets by Bots per Day (July 2024)", fontsize=small_title_font_size)
-ax.set_xlabel("Date", fontsize=small_xlabel_font_size)
+ax.set_xlabel("Date (UTC)", fontsize=small_xlabel_font_size)
 ax.set_ylabel("Number of Tweets", fontsize=small_ylabel_font_size)
 ax.yaxis.set_major_formatter(mtick.FuncFormatter(human_fmt))
 ax.xaxis.set_major_formatter(DateFormatter('%b %d'))
@@ -183,7 +183,7 @@ ax.plot(
     label='Humans per day'
 )
 ax.set_title("Tweets by Humans per Day (July 2024)", fontsize=small_title_font_size)
-ax.set_xlabel("Date", fontsize=small_xlabel_font_size)
+ax.set_xlabel("Date (UTC)", fontsize=small_xlabel_font_size)
 ax.set_ylabel("Number of Tweets", fontsize=small_ylabel_font_size)
 ax.yaxis.set_major_formatter(mtick.FuncFormatter(human_fmt))
 ax.xaxis.set_major_formatter(DateFormatter('%b %d'))
@@ -202,7 +202,7 @@ ax.plot(daily_july['date'], daily_july['bot'], linewidth=2, color=color_bots, la
 ax.plot(daily_july['date'], daily_july['human'], linewidth=2, color=color_humans, label='Humans')
 
 ax.set_title("Tweets per Day (July 2024)", fontsize=small_title_font_size)
-ax.set_xlabel("Date", fontsize=small_xlabel_font_size)
+ax.set_xlabel("Date (UTC)", fontsize=small_xlabel_font_size)
 ax.set_ylabel("Number of Tweets", fontsize=small_ylabel_font_size)
 ax.yaxis.set_major_formatter(mtick.FuncFormatter(human_fmt))
 ax.xaxis.set_major_formatter(DateFormatter('%b %d'))
@@ -242,7 +242,7 @@ ax.plot(
 )
 
 ax.set_title("Tweets by Bots per Day (November 2024)", fontsize=small_title_font_size)
-ax.set_xlabel("Date", fontsize=small_xlabel_font_size)
+ax.set_xlabel("Date (UTC)", fontsize=small_xlabel_font_size)
 ax.set_ylabel("Number of Tweets", fontsize=small_ylabel_font_size)
 ax.yaxis.set_major_formatter(mtick.FuncFormatter(human_fmt))
 ax.xaxis.set_major_formatter(DateFormatter('%b %d')) # format dates nicely
@@ -463,7 +463,7 @@ for cat, col in colors.items():
     ax.plot(daily_cat.index, daily_cat[cat], label=cat, color=col, linewidth=1.5)
 
 ax.set_title("Daily Hashtag Usage by Category (May–Nov 2024)", fontsize=small_title_font_size)
-ax.set_xlabel("Date", fontsize=small_xlabel_font_size)
+ax.set_xlabel("Date (UTC)", fontsize=small_xlabel_font_size)
 ax.set_ylabel("Number of Hashtags", fontsize=small_ylabel_font_size)
 
 ax.xaxis.set_major_locator(mdates.DayLocator(interval=7)) # weekly major ticks
@@ -482,12 +482,16 @@ plt.savefig("images/daily_hashtags_by_category.png", bbox_inches='tight', dpi=30
 # Annotate with key dates
 # key dates
 events = {
-    'Attempted Assassination': '2024-07-13',  # July 13th 6:11pm -> 10:11pm UTC
+    'Assass. Attempt': '2024-07-13',  # July 13th 6:11pm ET -> 10:11pm UTC
     'RNC Convention': '2024-07-15',  # July 15–18 in Anaheim
+    "Biden Withdrawal": '2024-07-21',  # July 21 1:45pm ET -> 5:45pm UTC
     'DNC Convention': '2024-08-19',  # Aug 19–22 in Chicago
     '1st Pres Debate': '2024-06-28',  # June 27 9pm ET -> June 28 1am UTC
+    "Harris Nomination": '2024-08-05', # August 5 6:00pm ET -> 10:00pm UTC
     '2nd Pres Debate': '2024-09-11',  # Sep 10 9pm ET -> Sep 11 1am UTC
+    '2nd Assass. Attempt': '2024-09-14',  # Sep 14 1:31 pm ET -> 5:31pm UTC
     'Vice Pres Debate': '2024-10-02',  # Oct 1 9pm ET -> Oct 2 1m UTC
+    "Biden 'Garbage' Comment": '2024-10-29',
     'Election Day': '2024-11-05'
 }
 events = {k: pd.to_datetime(v) for k, v in events.items()}
@@ -555,12 +559,16 @@ for label, pred_val in [("Humans", 0), ("Bots", 1)]:
     ax.legend(fontsize=small_legend_font_size, title_fontsize=small_legend_font_size, loc="upper left")
 
     events = {
-        'Attempted Assassination': '2024-07-13',  # July 13th 6:11pm -> 10:11pm UTC
+        'Assass. Attempt': '2024-07-13',  # July 13th 6:11pm ET -> 10:11pm UTC
         'RNC Convention': '2024-07-15',  # July 15–18 in Anaheim
+        "Biden Withdrawal": '2024-07-21',  # July 21 1:45pm ET -> 5:45pm UTC
         'DNC Convention': '2024-08-19',  # Aug 19–22 in Chicago
         '1st Pres Debate': '2024-06-28',  # June 27 9pm ET -> June 28 1am UTC
+        "Harris Nomination": '2024-08-05', # August 5 6:00pm ET -> 10:00pm UTC
         '2nd Pres Debate': '2024-09-11',  # Sep 10 9pm ET -> Sep 11 1am UTC
+        '2nd Assass. Attempt': '2024-09-14',  # Sep 14 1:31 pm ET -> 5:31pm UTC
         'Vice Pres Debate': '2024-10-02',  # Oct 1 9pm ET -> Oct 2 1m UTC
+        "Biden 'Garbage' Comment": '2024-10-29',
         'Election Day': '2024-11-05'
     }
     events = {k: pd.to_datetime(v) for k, v in events.items()}
