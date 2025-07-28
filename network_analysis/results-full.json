@@ -1,0 +1,77 @@
+{
+  "percentage_of_bots": 26.63650910981704,
+  "num_bots": 692470,
+  "num_humans": 1889623,
+  "top_bots": [
+    "14377605",
+    "1663701168839872512",
+    "1810341133911994368",
+    "188055031",
+    "890061634181373952",
+    "428454304",
+    "1640929196",
+    "3315264553",
+    "537709549",
+    "1787070764858142720"
+  ],
+  "avg_bot_pagerank": 7.888828039728942e-07,
+  "avg_human_pagerank": 2.40112617573064e-07,
+  "diff_between_pagerank": 228.5470009641807,
+  "most_targeted_humans": [
+    [
+      "44196397",
+      60250
+    ],
+    [
+      "939091",
+      36985
+    ],
+    [
+      "30354991",
+      35694
+    ],
+    [
+      "11134252",
+      28684
+    ],
+    [
+      "25073877",
+      24490
+    ],
+    [
+      "133938408",
+      24217
+    ],
+    [
+      "15212187",
+      22084
+    ],
+    [
+      "18584875",
+      21975
+    ],
+    [
+      "22677397",
+      21341
+    ],
+    [
+      "292929271",
+      18426
+    ]
+  ],
+  "avg_bot_degree_centrality": 8.145282402177688e-06,
+  "avg_human_degree_centrality": 1.97074531985145e-06,
+  "diff_between_degree_centrality": 313.3097422650056,
+  "avg_bot_in_degree_centrality": 4.796012918304001e-06,
+  "avg_human_in_degree_centrality": 7.202863369040859e-07,
+  "diff_between_in_degree_centrality": 565.8481040912266,
+  "avg_bot_out_degree_centrality": 3.3492694839110337e-06,
+  "avg_human_out_degree_centrality": 1.25045898295156e-06,
+  "diff_between_out_degree_centrality": 167.8432103390933,
+  "avg_bot_eigenvector": 4.9322083178385105e-05,
+  "avg_human_eigenvector": 5.617226847087136e-06,
+  "diff_eigenvector": 778.050406740499,
+  "avg_bot_katz": 0.00040107706263446886,
+  "avg_human_katz": 0.00037776992971369933,
+  "diff_katz": 6.169663355268459
+}
